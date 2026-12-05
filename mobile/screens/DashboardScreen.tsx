@@ -186,7 +186,7 @@ export default function DashboardScreen() {
                 style={styles.backgroundImage}
                 resizeMode="cover"
             >
-                <StatusBar style="dark" translucent={true} backgroundColor="transparent" />
+                <StatusBar style="dark" />
 
                 {/* LAYER 0: GAME WORLD (Background - Fullscreen) */}
                 <Animated.View style={[styles.mapContainer, rMapStyle]}>
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
         backgroundColor: 'transparent',
     },
     mapContainer: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         zIndex: 0,
         // justifyContent: 'center' // Removed to allow full scroll
     },
