@@ -1,9 +1,7 @@
 import { ConvexReactClient, useConvexAuth, useMutation } from "convex/react";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ReactNode, useEffect, useState } from "react";
-import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "../convex/_generated/api";
 
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!, {
@@ -11,9 +9,9 @@ const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!, {
 });
 
 const secureStorage = {
-    getItem: Platform.OS === "web" ? AsyncStorage.getItem : SecureStore.getItemAsync,
-    setItem: Platform.OS === "web" ? AsyncStorage.setItem : SecureStore.setItemAsync,
-    removeItem: Platform.OS === "web" ? AsyncStorage.removeItem : SecureStore.deleteItemAsync,
+    getItem: SecureStore.getItemAsync,
+    setItem: SecureStore.setItemAsync,
+    removeItem: SecureStore.deleteItemAsync,
 };
 
 function UserSyncer() {
