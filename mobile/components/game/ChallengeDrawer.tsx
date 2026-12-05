@@ -13,10 +13,9 @@ interface ChallengeDrawerProps {
     challengeData: { text: string; base_count: number; unit: string };
     onComplete: () => void;
     isCompleted: boolean;
-    mascotStatus: any;
 }
 
-export default function ChallengeDrawer({ challengeData, onComplete, isCompleted, mascotStatus }: ChallengeDrawerProps) {
+export default function ChallengeDrawer({ challengeData, onComplete, isCompleted }: ChallengeDrawerProps) {
     // Note: The translation logic is handled by the parent's Gesture, 
     // but here we might want to internalize specific animations like the video expansion.
     // However, the prompt says "Video Placeholder: Create a hidden or collapsed section... When the user taps or drags the drawer up, this section expands".
@@ -59,7 +58,6 @@ export default function ChallengeDrawer({ challengeData, onComplete, isCompleted
                     challengeText={challengeData.text}
                     onComplete={onComplete}
                     isCompleted={isCompleted}
-                    mascotStatus={mascotStatus}
                     variant="drawer"
                 />
             </View>

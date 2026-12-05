@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, PanResponder, Animated as RNAnimated, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, PanResponder, Animated as RNAnimated, Dimensions } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
@@ -9,7 +9,6 @@ interface ChallengeOfTheDayProps {
     challengeText: string;
     onComplete: () => void;
     isCompleted: boolean;
-    mascotStatus?: 'SAFE' | 'AT_RISK' | 'SLEEPING';
     variant?: 'card' | 'sheet' | 'drawer'; // NEW: Determine layout style
 }
 
@@ -17,14 +16,7 @@ const SLIDER_WIDTH = 250;
 const SLIDER_HEIGHT = 60;
 const THUMB_SIZE = 50;
 
-
-const MESSAGES = {
-    SAFE: ["See you tomorrow! ⚡", "We crushed it! 🎉", "Wohooo 🎉 ", "High five! ✋"],
-    AT_RISK: ["Workout Needed! 😤", "Don't break the streak! 🔥", "Zippy needs you! 🥺", "Let's go! 🏃"],
-    SLEEPING: ["Workout Needed! ", "Wake up partner! 📢", "I'm nappin' here...", "Did they forget? 🤔"]
-};
-
-export default function ChallengeOfTheDay({ challengeText, onComplete, isCompleted, mascotStatus = 'AT_RISK', variant = 'card' }: ChallengeOfTheDayProps) {
+export default function ChallengeOfTheDay({ challengeText, onComplete, isCompleted, variant = 'card' }: ChallengeOfTheDayProps) {
     // Ref to track completion for PanResponder which is created once
     const isCompletedRef = useRef(isCompleted);
     useEffect(() => {
@@ -33,28 +25,6 @@ export default function ChallengeOfTheDay({ challengeText, onComplete, isComplet
 
     // COLORS
     const mainColor = '#58CC02'; // Green
-
-    // MASCOT
-    let mascotSource;
-    switch (mascotStatus) {
-        case 'SAFE':
-            mascotSource = require('../../assets/animations/happy_zippy_animated.gif');
-            break;
-        case 'SLEEPING':
-            mascotSource = require('../../assets/animations/sleepy_zippy_animated.gif');
-            break;
-        case 'AT_RISK':
-        default:
-            mascotSource = require('../../assets/animations/worried_zippy_animated.gif');
-            break;
-    }
-
-    // SPEECH BUBBLE LOGIC
-    const [message, setMessage] = useState("");
-    useEffect(() => {
-        const options = MESSAGES[mascotStatus || 'AT_RISK'];
-        setMessage(options[Math.floor(Math.random() * options.length)]);
-    }, [mascotStatus]);
 
     // --- SLIDER LOGIC ---
     const pan = useRef(new RNAnimated.ValueXY()).current;
@@ -157,22 +127,7 @@ export default function ChallengeOfTheDay({ challengeText, onComplete, isComplet
     return (
         <View style={containerStyle}>
 
-            {/* 1. MASCOT (Only show if NOT sheet AND NOT drawer - mascot is in World Layer) */}
-            {!isSheet && !isDrawer && (
-                <Animated.View style={styles.mascotContainer}>
-                    <Image source={mascotSource} style={styles.mascotImage} resizeMode="contain" />
-
-                    {/* Speech Bubble */}
-                    <Animated.View entering={FadeIn.delay(500)} style={styles.speechBubble}>
-                        <View style={styles.speechArrow} />
-                        <Text style={styles.speechText}>
-                            {MESSAGES[mascotStatus][Math.floor(Math.random() * MESSAGES[mascotStatus].length)]}
-                        </Text>
-                    </Animated.View>
-                </Animated.View>
-            )}
-
-            {/* 2. CARD / SHEET / DRAWER CONTENT */}
+            {/* CARD / SHEET / DRAWER CONTENT */}
             <View style={contentStyle}>
 
                 {/* WATERMARK ICON (Behind Text) */}
@@ -275,61 +230,6 @@ const styles = StyleSheet.create({
         zIndex: 0,
         transform: [{ rotate: '-15deg' }]
     },
-    // MASCOT - FRONT (Peeking Over)
-    mascotContainer: {
-        position: 'absolute',
-        top: -75,
-        right: 40,
-        width: 100,
-        height: 100,
-        zIndex: 20, // Sit ON TOP of the card
-        transform: [{ rotate: '0deg' }],
-    },
-    mascotImage: {
-        width: '100%',
-        height: '100%',
-    },
-    // ...
-    speechBubble: {
-        position: 'absolute',
-        top: 0, // Higher, right by Zippy
-        right: 100, // To the left of Zippy
-        backgroundColor: 'white',
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 12,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 4,
-        elevation: 30,
-        zIndex: 30,
-        maxWidth: 140,
-    },
-    speechText: {
-        fontSize: 12,
-        fontWeight: 'bold',
-        color: '#4B5563',
-        textAlign: 'center',
-        fontStyle: 'italic'
-    },
-    speechArrow: {
-        position: 'absolute',
-        top: 12, // Vertically centered
-        right: -6, // Sticking out right
-        width: 0,
-        height: 0,
-        backgroundColor: 'transparent',
-        borderStyle: 'solid',
-        borderTopWidth: 6,
-        borderBottomWidth: 6,
-        borderLeftWidth: 6, // Points Right
-        borderRightWidth: 0,
-        borderTopColor: 'transparent',
-        borderBottomColor: 'transparent',
-        borderLeftColor: 'white',
-        borderRightColor: 'transparent',
-    },
     // CARD
     card: {
         backgroundColor: '#FFFFFF',
@@ -342,7 +242,7 @@ const styles = StyleSheet.create({
         paddingBottom: 60, // Extra space for content + visual balance
         paddingHorizontal: 24,
         alignItems: 'center', // Center text
-        zIndex: 10, // Above mascot
+        zIndex: 10,
         // Shadow
         shadowColor: "#4F46E5",
         shadowOffset: { width: 0, height: 10 },
