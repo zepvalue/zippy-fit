@@ -1,17 +1,19 @@
 
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Image, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Cloud, Star, Disc, Sparkles } from 'lucide-react-native';
 import PathNode, { PathNodeStatus } from './PathNode';
 import Svg, { Path } from 'react-native-svg';
+import Mascot, { type MascotStatus } from './Mascot';
 
 interface JourneyMapProps {
     history: string[];
     onSpotRequest?: () => void;
     canRequestSpot?: boolean;
     spotStatus?: 'active' | 'none' | 'requested_by_partner';
+    mascot: { status: MascotStatus; completed: boolean } | null;
 }
 
 const { width, height } = Dimensions.get('window');
@@ -29,7 +31,7 @@ interface Point {
     y: number;
 }
 
-export default function JourneyMap({ history, onSpotRequest, canRequestSpot, spotStatus }: JourneyMapProps) {
+export default function JourneyMap({ history, onSpotRequest, canRequestSpot, spotStatus, mascot }: JourneyMapProps) {
     const scrollViewRef = useRef<ScrollView>(null);
     const today = new Date();
 
@@ -51,8 +53,6 @@ export default function JourneyMap({ history, onSpotRequest, canRequestSpot, spo
     // naturalDays[Last] -> Top
     // naturalDays[0] -> Bottom
     const displayDays = [...naturalDays].reverse();
-
-    const mascotSource = require('../../assets/animations/happy_zippy_animated.gif');
 
     // Dynamic Snake/Zig-Zag Logic
     // FREQUENCY = PI / 2 creates a sharp Zig-Zag.
@@ -278,9 +278,9 @@ export default function JourneyMap({ history, onSpotRequest, canRequestSpot, spo
                                 isToday={isToday}
                             />
 
-                            {isToday && (
+                            {isToday && mascot && (
                                 <Animated.View entering={FadeIn.delay(500)} style={styles.mascotContainer}>
-                                    <Image source={mascotSource} style={styles.mascotImage} resizeMode="contain" />
+                                    <Mascot status={mascot.status} completed={mascot.completed} />
                                 </Animated.View>
                             )}
                         </Animated.View>
@@ -303,8 +303,4 @@ const styles = StyleSheet.create({
         height: 100,
         zIndex: 20
     },
-    mascotImage: {
-        width: '100%',
-        height: '100%'
-    }
 });

@@ -16,6 +16,7 @@ import DebugMenu from '../components/game/DebugMenu';
 import TutorialScreen from '../screens/TutorialScreen';
 import GrimoireModal from '../components/game/GrimoireModal';
 import ChallengeDrawer from '../components/game/ChallengeDrawer';
+import type { MascotStatus } from '../components/game/Mascot';
 import { useConvexAuth } from 'convex/react';
 import { useAuthActions } from "@convex-dev/auth/react";
 
@@ -86,10 +87,10 @@ export default function DashboardScreen() {
         }
     };
 
-    const getMascotStatus = () => {
+    const getMascotStatus = (): MascotStatus => {
         if (status === 'SAFE') return 'SAFE';
         if (userDone && status !== 'SAFE') return 'SLEEPING';
-        return status as 'SAFE' | 'AT_RISK' | 'SLEEPING';
+        return status as MascotStatus;
     };
 
     // NUDGE LOGIC
@@ -194,6 +195,7 @@ export default function DashboardScreen() {
                     <JourneyMap
                         history={history.map(h => h.date)}
                         canRequestSpot={false}
+                        mascot={isLoading ? null : { status: getMascotStatus(), completed: userDone }}
                     />
                 </Animated.View>
 
@@ -292,7 +294,6 @@ export default function DashboardScreen() {
                             challengeData={challengeData}
                             onComplete={handleComplete}
                             isCompleted={userDone}
-                            mascotStatus={getMascotStatus()}
                         />
                     </Animated.View>
                 </GestureDetector>
