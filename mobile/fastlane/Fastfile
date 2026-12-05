@@ -30,12 +30,128 @@ def aab_path
   File.join(android_dir, "app/build/outputs/bundle/release/app-release.aab")
 end
 
+def ipa_dir
+  File.join(project_root, "build/ios")
+end
+
+# Expo derives the Xcode project name from app.json's `expo.name`, so don't hardcode it —
+# resolve it after prebuild and fail loudly if the shape isn't what we expect.
+def ios_workspace
+  found = Dir.glob(File.join(project_root, "ios/*.xcworkspace"))
+  if found.empty?
+    UI.user_error!("No .xcworkspace under ios/ — did `expo prebuild -p ios` run?")
+  elsif found.length > 1
+    UI.user_error!("Expected exactly one .xcworkspace under ios/, found: #{found.join(', ')}")
+  end
+  found.first
+end
+
+def ios_scheme
+  File.basename(ios_workspace, ".xcworkspace")
+end
+
+def ipa_path
+  File.join(ipa_dir, "ZippyFit.ipa")
+end
+
+# Refuse to build if the resolved production env would point the binary at the dev
+# backend. See scripts/release-env.js — Expo loads .env.local in production builds too,
+# so this checks the RESOLVED env rather than trusting which file the values live in.
+def assert_release_env!
+  sh("cd #{project_root.shellescape} && node scripts/release-env.js")
+rescue StandardError
+  UI.user_error!(
+    "Release environment check failed (see above). Fix .env.production.local before building."
+  )
+end
+
+# Bump the shared build counter in app.json. Both stores require an increasing build
+# number; gaps are fine, reuse is not. Deliberately NOT part of `build` — rebuilding the
+# same version shouldn't burn a number.
+def bump_build_number!
+  out = sh("cd #{project_root.shellescape} && node scripts/version.js bump", log: false).strip
+  UI.success("Build number is now #{out}")
+  out
+end
+
+# Unprefixed, unlike the ZIPPYFIT_UPLOAD_* keystore vars, because these are Apple
+# ACCOUNT-level credentials shared across every app on the team — not ZippyFit's own.
+APP_STORE_CONNECT_ENV_KEYS = %w[
+  ASC_KEY_ID
+  ASC_ISSUER_ID
+  ASC_KEY_PATH
+  APPLE_TEAM_ID
+].freeze
+
+# App Store Connect API key auth — preferred over Apple ID + password because it doesn't
+# trip 2FA on every run. Create the key at App Store Connect > Users and Access > Keys.
+def app_store_connect_api_key!
+  missing = APP_STORE_CONNECT_ENV_KEYS.select { |k| ENV[k].to_s.strip.empty? }
+  unless missing.empty?
+    UI.user_error!(
+      "Missing App Store Connect env vars: #{missing.join(', ')}. " \
+      "See fastlane/README.md — set them in fastlane/.env."
+    )
+  end
+
+  key_file = File.expand_path(ENV["ASC_KEY_PATH"])
+  UI.user_error!("App Store Connect key (.p8) not found at #{key_file}") unless File.exist?(key_file)
+
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    key_filepath: key_file
+  )
+end
+
+# Authenticate Spaceship directly for the `register` lane. The `produce` ACTION cannot be
+# used here: as of fastlane 2.236 it has no `api_key` option at all (Apple ID + password
+# only), which would force an interactive 2FA login and defeat the point of the API key.
+# These same App Store Connect endpoints are what produce would hit anyway.
+def connect_api_token!
+  app_store_connect_api_key! # validates env + key file, raises with a friendly message
+  Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    filepath: File.expand_path(ENV["ASC_KEY_PATH"])
+  )
+end
+
+def app_marketing_version
+  require "json"
+  JSON.parse(File.read(File.join(project_root, "app.json")))["expo"]["version"]
+end
+
 SIGNING_ENV_KEYS = %w[
   ZIPPYFIT_UPLOAD_STORE_FILE
   ZIPPYFIT_UPLOAD_STORE_PASSWORD
   ZIPPYFIT_UPLOAD_KEY_ALIAS
   ZIPPYFIT_UPLOAD_KEY_PASSWORD
 ].freeze
+
+# Distinct from the Play Console / App Store Connect credentials above — Firebase App
+# Distribution auth is a separate GCP service account (role: "Firebase App Distribution
+# Admin"), and each platform's Firebase App ID is separate from its package name / bundle ID.
+def firebase_service_account!
+  key_path = ENV["FIREBASE_SERVICE_ACCOUNT_KEY_PATH"].to_s.strip
+  if key_path.empty?
+    UI.user_error!(
+      "Missing FIREBASE_SERVICE_ACCOUNT_KEY_PATH env var. " \
+      "Export it or set it in fastlane/.env (see fastlane/README.md)."
+    )
+  end
+
+  key_file = File.expand_path(key_path)
+  UI.user_error!("Firebase service account key not found at #{key_file}") unless File.exist?(key_file)
+
+  key_file
+end
+
+def firebase_app_id!(env_key)
+  app_id = ENV[env_key].to_s.strip
+  UI.user_error!("Missing #{env_key} env var. See fastlane/README.md.") if app_id.empty?
+  app_id
+end
 
 # Read + validate signing env vars, returning the -P properties hash for Gradle.
 def signing_properties
@@ -60,10 +176,25 @@ end
 
 default_platform(:android)
 
+desc "Increment the shared build number in app.json (drives both stores)"
+lane :bump do
+  bump_build_number!
+end
+
+desc "Verify the release env won't ship a dev backend"
+lane :check_env do
+  assert_release_env!
+  UI.success("Release environment is production-safe.")
+end
+
 platform :android do
   desc "Regenerate native project and build a signed release .aab locally"
   lane :build do
+    assert_release_env!
     props = signing_properties
+    # Explicit, so Metro resolves .env.production.local rather than falling back to
+    # .env.local (the dev backend). Don't rely on the Gradle plugin's default.
+    ENV["NODE_ENV"] = "production"
     sh("cd #{project_root.shellescape} && npx expo prebuild -p android --clean")
     gradle(
       project_dir: android_dir,
@@ -85,6 +216,7 @@ platform :android do
       )
     end
 
+    bump_build_number!
     build
     upload_to_play_store(
       json_key: key,
@@ -96,13 +228,111 @@ platform :android do
       release_status: "draft"
     )
   end
+
+  desc "Build, then upload to Firebase App Distribution for testers"
+  lane :distribute_beta do
+    app_id = firebase_app_id!("FIREBASE_APP_ID_ANDROID")
+    key_file = firebase_service_account!
+
+    bump_build_number!
+    build
+    firebase_app_distribution(
+      app: app_id,
+      service_credentials_file: key_file,
+      android_artifact_type: "AAB",
+      android_artifact_path: aab_path,
+      groups: ENV["FIREBASE_TESTER_GROUPS"],
+      release_notes: "Local build via `fastlane android distribute_beta`."
+    )
+    UI.success("Uploaded to Firebase App Distribution.")
+  end
 end
 
 platform :ios do
-  # Scaffolded for later. Requires a Mac + Xcode + App Store Connect API key.
-  # Wire up `match`/`gym`/`pilot` when you're ready to ship iOS.
-  desc "iOS release (not yet configured)"
+  # Signing uses `cert` + `sigh` rather than `match`. `match` syncs certificates through a
+  # dedicated private git repo — the right call for a team or CI, but this pipeline is
+  # local-only and single-developer, so that repo would be infrastructure for no benefit.
+  # cert/sigh keep credentials in the local keychain and fetch profiles on demand.
+
+  desc "One-time: register the App ID and create the App Store Connect app record"
+  lane :register do
+    connect_api_token!
+    identifier = "com.zepvalue.zippyfit"
+
+    # Both steps are idempotent — re-running after a partial failure is safe.
+    bundle = Spaceship::ConnectAPI::BundleId.all.find { |b| b.identifier == identifier }
+    if bundle
+      UI.message("App ID #{identifier} already exists.")
+    else
+      bundle = Spaceship::ConnectAPI::BundleId.create(
+        name: "ZippyFit",
+        identifier: identifier,
+        platform: Spaceship::ConnectAPI::BundleIdPlatform::IOS,
+        seed_id: ENV["APPLE_TEAM_ID"]
+      )
+      UI.success("Registered App ID #{identifier}")
+    end
+
+    # The App Store Connect record CANNOT be created from here. The public App Store
+    # Connect API exposes `apps` as GET/UPDATE only — no CREATE, for any key or role.
+    # That's why fastlane's `produce` has no api_key option: it drives Apple's legacy
+    # Apple-ID web session instead. Creating it by hand takes under a minute and is a
+    # one-time cost, so we surface instructions rather than bolting on a 2FA login path.
+    if Spaceship::ConnectAPI::App.all.any? { |a| a.bundle_id == identifier }
+      UI.success("App Store Connect record exists. Next: bundle exec fastlane ios deploy")
+    else
+      UI.user_error!(
+        "App ID is ready, but the App Store Connect record must be created by hand " \
+        "(the API does not allow creating apps).\n\n" \
+        "  1. https://appstoreconnect.apple.com/apps > + > New App\n" \
+        "  2. Platform: iOS   Name: ZippyFit   Language: English (U.S.)\n" \
+        "  3. Bundle ID: #{identifier}   SKU: zippyfit\n\n" \
+        "Then re-run this lane to confirm, and `fastlane ios deploy` to ship a build."
+      )
+    end
+  end
+
+  desc "Regenerate native project and build a signed release .ipa locally"
+  lane :build do
+    assert_release_env!
+    api_key = app_store_connect_api_key!
+    ENV["NODE_ENV"] = "production" # see the Android lane
+
+    sh("cd #{project_root.shellescape} && npx expo prebuild -p ios --clean")
+
+    # Fetch (or reuse) the distribution certificate and App Store provisioning profile.
+    cert(api_key: api_key, team_id: ENV["APPLE_TEAM_ID"])
+    sigh(
+      api_key: api_key,
+      app_identifier: "com.zepvalue.zippyfit",
+      team_id: ENV["APPLE_TEAM_ID"],
+      platform: "ios"
+    )
+
+    build_app(
+      workspace: ios_workspace,
+      scheme: ios_scheme,
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: ipa_dir,
+      output_name: "ZippyFit.ipa",
+      clean: true
+    )
+    UI.success("Built #{ipa_path}")
+  end
+
+  desc "Build, then upload to TestFlight"
   lane :deploy do
-    UI.user_error!("iOS lane not configured yet — see README.md before enabling.")
+    api_key = app_store_connect_api_key!
+    bump_build_number!
+    build
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true,
+      # App Store review notes/metadata are managed in App Store Connect, not from here.
+      skip_submission: true
+    )
+    UI.success("Uploaded to TestFlight.")
   end
 end

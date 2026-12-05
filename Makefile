@@ -1,4 +1,4 @@
-.PHONY: help dev backend mobile mobile-lan mobile-usb install install-backend install-mobile test lint clean kill reset-password check-user assign-team screenshot reel-record reel-frame android-build android-deploy
+.PHONY: help dev backend mobile mobile-lan mobile-usb install install-backend install-mobile test lint clean kill reset-password check-user assign-team screenshot reel-record reel-frame aab aab-info android-build android-deploy release-check
 
 .DEFAULT_GOAL := help
 
@@ -34,8 +34,9 @@ install-mobile: ## Install mobile npm deps
 	cd mobile && npm install
 
 ##@ Quality
-test: ## Run mobile tests
+test: ## Run all mobile tests (app + scripts via jest, convex via vitest)
 	cd mobile && npx jest
+	cd mobile && npx vitest run
 
 lint: ## Lint mobile code
 	cd mobile && npx expo lint
@@ -61,11 +62,22 @@ reel-frame: ## Frame an existing video onto the 9:16 canvas — IN=clip.mp4 [OUT
 	@bash social_media/scripts/reel-frame.sh "$(IN)" "$(OUT)"
 
 ##@ Release (Android — local, no EAS Build)
-android-build: ## Build a signed release .aab locally (needs fastlane/.env — see fastlane/README.md)
+aab: ## Bump the build number, rebuild the signed .aab, then verify it (use after "version code already used")
+	cd mobile && bundle exec fastlane bump
+	cd mobile && bundle exec fastlane android build
+	@$(MAKE) --no-print-directory aab-info
+
+aab-info: ## Show what the .aab on disk actually is — version, signing key, backend URL
+	@bash scripts/utils/aab-info.sh
+
+android-build: ## Rebuild the .aab WITHOUT bumping the build number
 	cd mobile && bundle exec fastlane android build
 
 android-deploy: ## Build + upload to Play Store internal track (needs play-store-key.json)
 	cd mobile && bundle exec fastlane android deploy
+
+release-check: ## Verify the release env won't ship the dev backend
+	cd mobile && npm run check-release-env
 
 ##@ Maintenance
 kill: ## Kill all dev processes and free ports 8000/8081

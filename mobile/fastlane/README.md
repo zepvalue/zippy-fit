@@ -13,6 +13,25 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 # Available Actions
 
+### bump
+
+```sh
+[bundle exec] fastlane bump
+```
+
+Increment the shared build number in app.json (drives both stores)
+
+### check_env
+
+```sh
+[bundle exec] fastlane check_env
+```
+
+Verify the release env won't ship a dev backend
+
+----
+
+
 ## Android
 
 ### android build
@@ -31,10 +50,34 @@ Regenerate native project and build a signed release .aab locally
 
 Build, then upload to the Play Store internal track (listing must already exist)
 
+### android distribute_beta
+
+```sh
+[bundle exec] fastlane android distribute_beta
+```
+
+Build, then upload to Firebase App Distribution for testers
+
 ----
 
 
 ## iOS
+
+### ios register
+
+```sh
+[bundle exec] fastlane ios register
+```
+
+One-time: register the App ID and create the App Store Connect app record
+
+### ios build
+
+```sh
+[bundle exec] fastlane ios build
+```
+
+Regenerate native project and build a signed release .ipa locally
 
 ### ios deploy
 
@@ -42,7 +85,7 @@ Build, then upload to the Play Store internal track (listing must already exist)
 [bundle exec] fastlane ios deploy
 ```
 
-iOS release (not yet configured)
+Build, then upload to TestFlight
 
 ----
 

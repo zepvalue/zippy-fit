@@ -10,3 +10,12 @@ __pycache__/
 node_modules/
 dist/screenshots/
 /screenshots/
+
+# signing credentials — never commit
+/secrets/
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+*.cer

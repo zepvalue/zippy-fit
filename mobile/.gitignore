@@ -42,6 +42,9 @@ app-example
 /ios
 /android
 
+# local release build output
+/build
+
 # fastlane
 fastlane/report.xml
 fastlane/Preview.html
