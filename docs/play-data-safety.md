@@ -32,6 +32,11 @@ Location, Contacts, Photos/videos, Files/docs, Calendar, Financial info, Web bro
 Device or other IDs, Advertising ID, Biometric data, Crash logs / diagnostics, Messages,
 Audio. No analytics or ads SDKs are integrated.
 
+> Note: the **Extra** camera uses the `CAMERA` and `RECORD_AUDIO` permissions. Photos, videos
+> and their audio are saved only on the device (a folder the user picks) and are never sent
+> off it. Google counts data that stays on the device as **not collected**, so Photos/videos
+> and Audio stay unchecked. Check them if a later change uploads or syncs these files.
+
 > Note: the schema contains an unused `phone` field with no collection UI — so **phone
 > number is NOT collected** and must stay unchecked. Remove the field to avoid confusion.
 
@@ -45,3 +50,5 @@ Audio. No analytics or ads SDKs are integrated.
 4. **Stand up a hosted backend** — the FastAPI server currently runs behind an ngrok dev
    tunnel; a public release needs a stable hosted URL.
 5. Re-run this mapping if you implement push notifications or add any SDK.
+6. Extra adds camera and microphone permissions: make sure the store listing and the
+   privacy policy URL in Play Console show the updated policy (section 6).

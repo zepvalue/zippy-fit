@@ -23,9 +23,9 @@ function confirmDeletion() {
   return destructive.onPress();
 }
 
-function renderModal(overrides = {}) {
+async function renderModal(overrides = {}) {
   const onClose = jest.fn();
-  const utils = render(
+  const utils = await render(
     <ProfileModal
       visible
       onClose={onClose}
@@ -45,30 +45,30 @@ describe('ProfileModal — account deletion', () => {
     mockSignOut.mockResolvedValue(undefined);
   });
 
-  it('offers a delete account control', () => {
-    const { getByText } = renderModal();
+  it('offers a delete account control', async () => {
+    const { getByText } = await renderModal();
     expect(getByText('DELETE ACCOUNT')).toBeTruthy();
   });
 
-  it('does not delete on the first tap — it asks first', () => {
-    const { getByText } = renderModal();
-    fireEvent.press(getByText('DELETE ACCOUNT'));
+  it('does not delete on the first tap — it asks first', async () => {
+    const { getByText } = await renderModal();
+    await fireEvent.press(getByText('DELETE ACCOUNT'));
 
     expect(Alert.alert).toHaveBeenCalled();
     expect(mockDeleteAccount).not.toHaveBeenCalled();
   });
 
-  it('warns that deletion is permanent', () => {
-    const { getByText } = renderModal();
-    fireEvent.press(getByText('DELETE ACCOUNT'));
+  it('warns that deletion is permanent', async () => {
+    const { getByText } = await renderModal();
+    await fireEvent.press(getByText('DELETE ACCOUNT'));
 
     const [title, message] = (Alert.alert as jest.Mock).mock.calls.at(-1);
     expect(`${title} ${message}`.toLowerCase()).toMatch(/permanent|cannot be undone/);
   });
 
   it('deletes and signs out once confirmed', async () => {
-    const { getByText, onClose } = renderModal();
-    fireEvent.press(getByText('DELETE ACCOUNT'));
+    const { getByText, onClose } = await renderModal();
+    await fireEvent.press(getByText('DELETE ACCOUNT'));
     await confirmDeletion();
 
     await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledTimes(1));
@@ -78,8 +78,8 @@ describe('ProfileModal — account deletion', () => {
 
   it('does not sign out if the deletion fails', async () => {
     mockDeleteAccount.mockRejectedValue(new Error('convex exploded'));
-    const { getByText } = renderModal();
-    fireEvent.press(getByText('DELETE ACCOUNT'));
+    const { getByText } = await renderModal();
+    await fireEvent.press(getByText('DELETE ACCOUNT'));
     await confirmDeletion();
 
     await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalled());
@@ -88,8 +88,8 @@ describe('ProfileModal — account deletion', () => {
 
   it('never surfaces the raw backend error to the user', async () => {
     mockDeleteAccount.mockRejectedValue(new Error('convex exploded: table users'));
-    const { getByText } = renderModal();
-    fireEvent.press(getByText('DELETE ACCOUNT'));
+    const { getByText } = await renderModal();
+    await fireEvent.press(getByText('DELETE ACCOUNT'));
     await confirmDeletion();
 
     await waitFor(() => {
@@ -102,8 +102,8 @@ describe('ProfileModal — account deletion', () => {
     let resolve: (v: unknown) => void = () => {};
     mockDeleteAccount.mockReturnValue(new Promise((r) => { resolve = r; }));
 
-    const { getByText, queryByText } = renderModal();
-    fireEvent.press(getByText('DELETE ACCOUNT'));
+    const { getByText, queryByText } = await renderModal();
+    await fireEvent.press(getByText('DELETE ACCOUNT'));
     const pending = confirmDeletion();
 
     // The label is swapped for a spinner, so there is nothing left to tap.
