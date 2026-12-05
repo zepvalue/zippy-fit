@@ -27,10 +27,6 @@
       "package": "com.zepvalue.zippyfit",
       "versionCode": 4
     },
-    "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
-    },
     "plugins": [
       "expo-router",
       [

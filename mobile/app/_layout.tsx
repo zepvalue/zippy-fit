@@ -7,7 +7,6 @@ import { useEffect } from 'react';
 
 // Suppress known benign warnings
 LogBox.ignoreLogs([
-  "Listening to push token changes is not yet fully supported on web",
   "expo-notifications: Android Push notifications", // Ignore Expo Go SDK 53 restriction error
 ]);
 

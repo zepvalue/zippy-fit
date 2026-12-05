@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet, ViewStyle, Platform, StatusBar } from 'react-native';
+import { View, StyleSheet, ViewStyle, StatusBar } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useSharedValue, withRepeat, withTiming, Easing, useAnimatedStyle } from 'react-native-reanimated';
 
@@ -100,9 +100,7 @@ const styles = StyleSheet.create({
     constrainedContent: {
         flex: 1,
         width: '100%',
-        // MOBILE: 500px max (keeps it looking like an app)
-        // WEB: 1000px max (uses more screen space)
-        maxWidth: Platform.OS === 'web' ? 1000 : 500,
+        maxWidth: 500,
         paddingHorizontal: 20,
     },
 });
