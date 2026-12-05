@@ -9,7 +9,12 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest && vitest run",
+    "test:app": "jest",
+    "test:convex": "vitest run",
+    "check-release-env": "node scripts/release-env.js",
+    "version:current": "node scripts/version.js current",
+    "version:bump": "node scripts/version.js bump"
   },
   "dependencies": {
     "@convex-dev/auth": "^0.0.90",
@@ -55,12 +60,16 @@
     "react-native-worklets": "0.5.1"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
     "@testing-library/jest-native": "^5.4.3",
     "@testing-library/react-native": "^13.3.3",
     "@types/react": "~19.1.0",
+    "convex-test": "^0.0.54",
+    "dotenv": "^16.4.7",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "vitest": "^4.1.10"
   },
   "jest": {
     "preset": "jest-expo",
@@ -75,6 +84,10 @@
       "tsx",
       "js",
       "jsx"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/convex/"
     ]
   },
   "private": true

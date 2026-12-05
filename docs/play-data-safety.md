@@ -8,8 +8,8 @@ Play Console → App content → Data safety to match this. Update if data colle
 - **Does your app collect or share any of the required user data types?** → **Yes**
 - **Is all of the user data collected by your app encrypted in transit?** → **Yes** (HTTPS)
 - **Do you provide a way for users to request that their data be deleted?** → **Yes**
-  - Method: email request (see privacy policy). ⚠️ No in-app/automated deletion yet — see
-    "Follow-ups" below. Provide the privacy-policy URL as the deletion-request channel.
+  - Method: **in-app deletion** (Profile → Delete Account), plus email request as a fallback.
+    Answer "Yes" to both account deletion and data deletion.
 
 ## Section 2 — Data types collected
 
@@ -37,8 +37,9 @@ Audio. No analytics or ads SDKs are integrated.
 
 ## Follow-ups before a real (production) launch
 
-1. **Implement account/data deletion** (in-app or an endpoint). Email-only is acceptable
-   for internal testing but is the weakest form; Play prefers in-app deletion for production.
+1. ~~**Implement account/data deletion**~~ — done. `users.deleteAccount` (Convex) purges the
+   user, auth rows and grimoire facts, anonymizes shared workout history, and deletes the
+   team once its last member leaves. Required by App Store Guideline 5.1.1(v).
 2. **Remove the unused `@supabase/supabase-js` dependency** (zero code references).
 3. **Remove the unused `phone` schema field** (or add real collection + declare it).
 4. **Stand up a hosted backend** — the FastAPI server currently runs behind an ngrok dev

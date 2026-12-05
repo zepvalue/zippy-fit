@@ -1,9 +1,9 @@
-import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DuoButton from './DuoButton';
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 
 interface ProfileModalProps {
@@ -17,12 +17,43 @@ interface ProfileModalProps {
 export default function ProfileModal({ visible, onClose, code, onReplayTutorial, onDebug }: ProfileModalProps) {
     const { signOut } = useAuthActions();
     const user = useQuery(api.users.current);
+    const deleteAccount = useMutation(api.users.deleteAccount);
+    const [deleting, setDeleting] = useState(false);
 
     const email = user?.email || "User";
 
     const handleSignOut = async () => {
         await signOut();
         onClose();
+    };
+
+    const performDeletion = async () => {
+        if (deleting) return;
+        setDeleting(true);
+        try {
+            await deleteAccount();
+            await signOut();
+            onClose();
+        } catch {
+            // The raw backend error never reaches the user.
+            setDeleting(false);
+            Alert.alert(
+                "Couldn't delete account",
+                "Something went wrong. Please check your connection and try again."
+            );
+        }
+    };
+
+    const confirmDelete = () => {
+        if (deleting) return;
+        Alert.alert(
+            "Delete account?",
+            "This permanently deletes your account, your workout history and your unlocked facts. This cannot be undone.",
+            [
+                { text: "Cancel", style: "cancel" },
+                { text: "Delete", style: "destructive", onPress: performDeletion },
+            ]
+        );
     };
 
     return (
@@ -77,6 +108,19 @@ export default function ProfileModal({ visible, onClose, code, onReplayTutorial,
                         color="#FF4B4B"
                         shadowColor="#D43B3B"
                     />
+
+                    <TouchableOpacity
+                        style={styles.deleteAccount}
+                        onPress={confirmDelete}
+                        disabled={deleting}
+                        accessibilityRole="button"
+                    >
+                        {deleting ? (
+                            <ActivityIndicator size="small" color="#B0B0B0" />
+                        ) : (
+                            <Text style={styles.deleteAccountText}>DELETE ACCOUNT</Text>
+                        )}
+                    </TouchableOpacity>
                 </View>
             </View>
         </Modal>
@@ -153,5 +197,17 @@ const styles = StyleSheet.create({
         fontWeight: '900',
         color: '#58CC02',
         letterSpacing: 3
+    },
+    deleteAccount: {
+        marginTop: 20,
+        paddingVertical: 8,
+        minHeight: 32,
+        justifyContent: 'center'
+    },
+    deleteAccountText: {
+        fontSize: 13,
+        fontWeight: 'bold',
+        color: '#B0B0B0',
+        letterSpacing: 1
     }
 });
