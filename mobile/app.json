@@ -12,7 +12,13 @@
       "bundleIdentifier": "com.zepvalue.zippyfit",
       "buildNumber": "4",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Zippy Fit needs the camera to take photos and videos in Extra.",
+        "NSMicrophoneUsageDescription": "Zippy Fit needs the microphone to record sound with videos in Extra.",
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "NSPhotoLibraryUsageDescription": "Zippy Fit never reads or saves to your photo library. This is only used if you choose to share to an app that requires it.",
+        "NSPhotoLibraryAddUsageDescription": "Zippy Fit never saves to your photo library on its own. This is only used if you choose to save a shared item there."
       }
     },
     "android": {
@@ -23,6 +29,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.zepvalue.zippyfit",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
       "versionCode": 4
     },
     "plugins": [
@@ -45,7 +55,8 @@
       "expo-image",
       "expo-web-browser",
       "expo-asset",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

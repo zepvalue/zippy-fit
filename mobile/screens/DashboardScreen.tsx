@@ -11,6 +11,7 @@ import { GestureDetector, Gesture, GestureHandlerRootView } from 'react-native-g
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate, Extrapolate, runOnJS, withTiming } from 'react-native-reanimated';
 import JourneyMap from '../components/game/JourneyMap';
 import ProfileModal from '../components/ui/ProfileModal';
+import ExtraButton from '../components/ui/ExtraButton';
 import DebugMenu from '../components/game/DebugMenu';
 import TutorialScreen from '../screens/TutorialScreen';
 import GrimoireModal from '../components/game/GrimoireModal';
@@ -205,9 +206,8 @@ export default function DashboardScreen() {
                         zIndex: 50,
                         paddingTop: insets.top + 10,
                         paddingHorizontal: 20,
-                        flexDirection: 'row',
-                        justifyContent: 'center',
                         alignItems: 'center',
+                        gap: 8,
                     }}>
                         {/* SINGLE MEGA PILL: Grimoire | Team | Stats | Settings */}
                         <View style={styles.megaPill}>
@@ -276,6 +276,7 @@ export default function DashboardScreen() {
                                 <MaterialCommunityIcons name="cog" size={20} color="#1F2937" />
                             </TouchableOpacity>
                         </View>
+                        <ExtraButton />
                     </View>
                 </View>
 

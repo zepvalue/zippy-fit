@@ -1,4 +1,4 @@
-.PHONY: help dev backend mobile mobile-lan mobile-usb install install-backend install-mobile test lint clean kill reset-password check-user assign-team screenshot reel-record reel-frame aab aab-info android-build android-deploy release-check
+.PHONY: help dev backend mobile mobile-lan mobile-usb android-dev install install-backend install-mobile test lint clean kill reset-password check-user assign-team screenshot reel-record reel-frame aab aab-info android-build android-deploy release-check
 
 .DEFAULT_GOAL := help
 
@@ -23,6 +23,10 @@ mobile-lan: ## Mobile only (Expo over LAN, no tunnel — use for local recording
 mobile-usb: ## Mobile over USB cable (adb reverse + localhost, no ngrok) — best for recording
 	@ADB=$$(command -v adb || echo $$HOME/Library/Android/sdk/platform-tools/adb); $$ADB reverse tcp:8081 tcp:8081 && echo "✅ USB forward set"
 	cd mobile && npx expo start --localhost
+
+android-dev: ## Regenerate android/ and build + install the development app on a connected device (run after a native package or app.json change; Expo Go does not work)
+	cd mobile && npx expo prebuild -p android --clean
+	cd mobile && npx expo run:android
 
 ##@ Setup
 install: install-backend install-mobile ## Install all dependencies (backend + mobile)
