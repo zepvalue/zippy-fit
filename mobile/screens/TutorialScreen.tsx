@@ -4,9 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter, Stack } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMutation } from 'convex/react';
+import Zippy, { ZIPPY_SHAPE } from '../components/game/Zippy';
 import { api } from '../convex/_generated/api';
+import type { Mood } from '../features/zippy/lines';
 import { phoneTimeZone } from '../lib/phoneTimeZone';
 import { userMessage } from '../lib/userMessage';
+
+const ZIPPY_HEIGHT = { large: 220, small: 150 };
 
 interface TutorialScreenProps {
     onComplete?: () => void;
@@ -64,28 +68,31 @@ export default function TutorialScreen({ onComplete, asCard = false }: TutorialS
 
     // ... rest of UI logic remains similar, just removed fetch calls ...
 
-    const slides = [
+    const slides: { title: string; description: string; mood: Mood }[] = [
         {
             title: "Welcome to ZippyFit",
             description: "The fitness game you play with a partner.",
-            icon: "dumbbell"
+            mood: "happy"
         },
         {
             title: "Keep the Streak",
             description: "Your streak grows when you both train. Miss a day and you lose one of 3 hearts. Lose all 3 and the streak starts again.",
-            icon: "fire"
+            mood: "proud"
         },
         {
             title: "Get Ready",
             description: "Create a team or join your partner using their code.",
-            icon: "account-group"
+            mood: "cheering"
         }
     ];
 
+    // The last step also holds the create and join form, so Zippy gives it room.
+    const hasForm = !asCard && step === slides.length - 1;
+    const zippyHeight = asCard || hasForm ? ZIPPY_HEIGHT.small : ZIPPY_HEIGHT.large;
     const body = (
         <>
-            <View style={[styles.iconContainer, asCard && styles.iconContainerCard]}>
-                <MaterialCommunityIcons name={slides[step].icon as any} size={asCard ? 52 : 80} color="#FF4B4B" />
+            <View style={asCard ? styles.zippyCard : styles.zippy}>
+                <Zippy mood={slides[step].mood} width={zippyHeight * ZIPPY_SHAPE.width} height={zippyHeight} />
             </View>
 
             <Text style={styles.title}>{slides[step].title}</Text>
@@ -198,20 +205,11 @@ const styles = StyleSheet.create({
         zIndex: 10,
         padding: 4,
     },
-    iconContainer: {
-        marginBottom: 40,
-        width: 120,
-        height: 120,
-        backgroundColor: 'rgba(255, 75, 75, 0.1)',
-        borderRadius: 60,
-        justifyContent: 'center',
-        alignItems: 'center',
+    zippy: {
+        marginBottom: 24,
     },
-    iconContainerCard: {
-        width: 88,
-        height: 88,
-        borderRadius: 44,
-        marginBottom: 20,
+    zippyCard: {
+        marginBottom: 12,
     },
     descriptionCard: {
         marginBottom: 28,

@@ -40,3 +40,10 @@ test('opens the app for a person in a duo', async () => {
   await show();
   expect(screen.getByText('app')).toBeTruthy();
 });
+
+test('Zippy waits with you while the duo loads', async () => {
+  mockAuth = { isLoading: false, isAuthenticated: true };
+  mockDashboard = null;
+  await show();
+  expect(screen.getByRole('button', { name: 'Zippy' })).toBeTruthy();
+});

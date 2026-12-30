@@ -42,6 +42,17 @@ describe('MeScreen', () => {
     expect(getByLabelText('Streak freezes: 2')).toBeTruthy();
   });
 
+  it("shows Zippy in the duo's mood", async () => {
+    const before = mockQueries['dashboard:get'];
+    mockQueries['dashboard:get'] = {
+      code: 'K7QP', member_count: 2, freezes_available: 2, partner_completed_today: false, status: 'AT_RISK',
+      today: '2026-01-10', last_miss: { day: '2026-01-09', outcome: 'heart' },
+    };
+    const { getByRole } = await renderScreen();
+    mockQueries['dashboard:get'] = before;
+    expect(getByRole('button', { name: 'Zippy' }).props.accessibilityValue.text).toBe('worried');
+  });
+
   it('nudges the partner', async () => {
     mockNudge.mockResolvedValue({});
     const { getByText, findByText } = await renderScreen();

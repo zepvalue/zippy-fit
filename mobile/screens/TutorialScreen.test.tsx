@@ -53,3 +53,13 @@ test('the replay ends without the create or join step', async () => {
   await fireEvent.press(screen.getByText('Got it'));
   expect(onComplete).toHaveBeenCalled();
 });
+
+test('Zippy has a mood for each step', async () => {
+  const mood = () => screen.getByRole('button', { name: 'Zippy' }).props.accessibilityValue.text;
+  await render(<TutorialScreen />);
+  expect(mood()).toBe('happy');
+  await next();
+  expect(mood()).toBe('proud');
+  await next();
+  expect(mood()).toBe('cheering');
+});

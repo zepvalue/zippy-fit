@@ -2,6 +2,9 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../lib/colors';
 import { BigButton } from '../ui/BigButton';
+import Zippy, { ZIPPY_SHAPE } from './Zippy';
+
+const ZIPPY_HEIGHT = 120;
 
 export default function SpotSheet({ onAsk, onClose }: { onAsk(): void; onClose(): void }) {
   const insets = useSafeAreaInsets();
@@ -9,6 +12,7 @@ export default function SpotSheet({ onAsk, onClose }: { onAsk(): void; onClose()
     <Modal transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
+          <Zippy mood="happy" width={ZIPPY_HEIGHT * ZIPPY_SHAPE.width} height={ZIPPY_HEIGHT} />
           <Text accessibilityRole="header" style={styles.title}>Can&apos;t train today?</Text>
           <Text style={styles.body}>Your partner can train for both of you. You get one spot every 7 days.</Text>
           <BigButton icon="lifebuoy" title="Ask for a spot" onPress={onAsk} />
@@ -27,7 +31,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    paddingTop: 22,
+    paddingTop: 14,
     paddingHorizontal: 24,
     alignItems: 'center',
   },
