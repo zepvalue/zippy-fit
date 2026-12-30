@@ -126,6 +126,14 @@ describe('milestone screen', () => {
     expect(screen.queryByText(/45 days/)).toBeNull();
   });
 
+  test('a new milestone on the same day still opens after you closed an older one', async () => {
+    await show({ streak: 6, milestone_to_show: 3 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep going' }));
+    mockQueries['dashboard:get'] = { ...duo, ...dayDone, streak: 7, milestone_to_show: 7 };
+    await screen.rerender(<DashboardScreen />);
+    expect(screen.getByRole('header', { name: '7 day streak' })).toBeTruthy();
+  });
+
   test('closes even when the save fails', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     mockMutations['users:seeMilestone'].mockRejectedValue(new Error('offline'));

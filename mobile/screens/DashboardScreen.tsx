@@ -45,7 +45,7 @@ function Home({ dashboard }: { dashboard: Dashboard }) {
   // Days, not flags, so these choices expire at midnight.
   const [nudgedOn, setNudgedOn] = useState<string | null>(null);
   const [aloneOn, setAloneOn] = useState<string | null>(null);
-  const [milestoneClosedOn, setMilestoneClosedOn] = useState<string | null>(null);
+  const [closed, setClosed] = useState<{ milestone: number; day: string } | null>(null);
 
   const { today, hearts, streak, user_completed_today: userDone } = dashboard;
   const state = homeState(dashboard);
@@ -79,10 +79,11 @@ function Home({ dashboard }: { dashboard: Dashboard }) {
     }
   };
 
-  const milestone = milestoneClosedOn === today ? null : dashboard.milestone_to_show;
+  const closedToday = closed?.day === today ? closed.milestone : null;
+  const milestone = dashboard.milestone_to_show === closedToday ? null : dashboard.milestone_to_show;
   // The screen closes at once. If the save fails, it shows again the next time the app opens.
   const closeMilestone = () => {
-    setMilestoneClosedOn(today);
+    if (milestone !== null) setClosed({ milestone, day: today });
     seeMilestone({}).catch((e) => console.warn('Milestone not saved', e));
   };
 
@@ -157,7 +158,7 @@ function Home({ dashboard }: { dashboard: Dashboard }) {
           )}
         </View>
 
-        {action === 'done' && milestone === null && milestoneClosedOn !== today && <Confetti />}
+        {action === 'done' && milestone === null && closedToday !== streak && <Confetti />}
       </View>
       {spotOpen && <SpotSheet onAsk={requestSpot} onClose={() => setSpotOpen(false)} />}
       {milestone !== null && (
