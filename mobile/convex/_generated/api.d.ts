@@ -11,7 +11,10 @@
 import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
 import type * as challenges from "../challenges.js";
+import type * as crons from "../crons.js";
 import type * as dashboard from "../dashboard.js";
+import type * as days from "../days.js";
+import type * as gameRules from "../gameRules.js";
 import type * as grimoire from "../grimoire.js";
 import type * as http from "../http.js";
 import type * as teams from "../teams.js";
@@ -28,7 +31,10 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   auth: typeof auth;
   challenges: typeof challenges;
+  crons: typeof crons;
   dashboard: typeof dashboard;
+  days: typeof days;
+  gameRules: typeof gameRules;
   grimoire: typeof grimoire;
   http: typeof http;
   teams: typeof teams;
