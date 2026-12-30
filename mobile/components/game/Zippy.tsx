@@ -6,20 +6,15 @@ import type { Mood } from '../../features/zippy/lines';
 
 type Clip = Mood | 'celebrating' | 'waving';
 
-const happy = require('../../assets/mascot/zippy_happy.webp');
-const worried = require('../../assets/mascot/zippy_worried.webp');
-const celebrating = require('../../assets/mascot/zippy_celebrate.webp');
-
-// Sad, proud, cheering and frozen borrow a clip until their own clips are made.
 const CLIPS: Record<Clip, number> = {
-  happy,
-  worried,
+  happy: require('../../assets/mascot/zippy_happy.webp'),
+  worried: require('../../assets/mascot/zippy_worried.webp'),
   sleepy: require('../../assets/mascot/zippy_sleepy.webp'),
-  sad: worried,
-  proud: celebrating,
-  cheering: happy,
-  frozen: happy,
-  celebrating,
+  sad: require('../../assets/mascot/zippy_sad.webp'),
+  proud: require('../../assets/mascot/zippy_proud.webp'),
+  cheering: require('../../assets/mascot/zippy_cheering.webp'),
+  frozen: require('../../assets/mascot/zippy_frozen.webp'),
+  celebrating: require('../../assets/mascot/zippy_celebrate.webp'),
   waving: require('../../assets/mascot/zippy_tap.webp'),
 };
 
