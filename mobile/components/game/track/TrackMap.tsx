@@ -9,7 +9,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
 } from 'react-native-reanimated';
-import type { Mood } from '../../../features/home/homeState';
+import type { Mood } from '../../../features/zippy/lines';
 import { colors } from '../../../lib/colors';
 import { useScale } from '../../../lib/scale';
 import { DAYS_AHEAD, dayLabel, type DayStatus, type MapDay } from '../mapDays';

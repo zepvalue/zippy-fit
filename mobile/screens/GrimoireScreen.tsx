@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from 'convex/react';
-import { Image } from 'expo-image';
+import Zippy from '../components/game/Zippy';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../convex/_generated/api';
@@ -28,12 +28,7 @@ export default function GrimoireScreen() {
           )}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Image
-                source={require('../assets/mascot/zippy_happy.webp')}
-                accessible={false}
-                contentFit="contain"
-                style={styles.zippy}
-              />
+              <Zippy mood="happy" width={115} height={158} />
               <Text style={styles.emptyText}>Finish a challenge to open your first scroll.</Text>
             </View>
           }
@@ -52,6 +47,5 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 16, fontWeight: '800', color: colors.ink },
   cardBody: { fontSize: 14, lineHeight: 20, color: colors.muted },
   empty: { alignItems: 'center', paddingTop: 40, gap: 16 },
-  zippy: { width: 115, height: 158 },
   emptyText: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink, textAlign: 'center' },
 });

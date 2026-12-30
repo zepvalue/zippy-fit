@@ -2,13 +2,24 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
-import type { Mood } from '../../features/home/homeState';
+import type { Mood } from '../../features/zippy/lines';
 
-const CLIPS = {
-  happy: require('../../assets/mascot/zippy_happy.webp'),
-  worried: require('../../assets/mascot/zippy_worried.webp'),
+type Clip = Mood | 'celebrating' | 'waving';
+
+const happy = require('../../assets/mascot/zippy_happy.webp');
+const worried = require('../../assets/mascot/zippy_worried.webp');
+const celebrating = require('../../assets/mascot/zippy_celebrate.webp');
+
+// Sad, proud, cheering and frozen borrow a clip until their own clips are made.
+const CLIPS: Record<Clip, number> = {
+  happy,
+  worried,
   sleepy: require('../../assets/mascot/zippy_sleepy.webp'),
-  celebrating: require('../../assets/mascot/zippy_celebrate.webp'),
+  sad: worried,
+  proud: celebrating,
+  cheering: happy,
+  frozen: happy,
+  celebrating,
   waving: require('../../assets/mascot/zippy_tap.webp'),
 };
 
@@ -19,9 +30,9 @@ export const WAVE_MS = 2042;
 /** Width of the pictures for a height of 1, and where Zippy is inside them. */
 export const ZIPPY_SHAPE = { width: 228 / 384, head: 0.15, feet: 0.98 };
 
-type Props = { mood: Mood; celebrate: boolean; width: number; height: number; onPress(): void };
+type Props = { mood: Mood; celebrate?: boolean; width: number; height: number; onPress?(): void };
 
-export default function Zippy({ mood, celebrate, width, height, onPress }: Props) {
+export default function Zippy({ mood, celebrate = false, width, height, onPress }: Props) {
   const [once, setOnce] = useState<{ clip: 'celebrating' | 'waving'; id: number } | null>(null);
   const [wasCelebrating, setWasCelebrating] = useState(celebrate);
   const play = (clip: 'celebrating' | 'waving') => setOnce((last) => ({ clip, id: (last?.id ?? 0) + 1 }));
@@ -40,7 +51,7 @@ export default function Zippy({ mood, celebrate, width, height, onPress }: Props
   const tap = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (once?.clip !== 'celebrating') play('waving');
-    onPress();
+    onPress?.();
   };
 
   const clip = once?.clip ?? mood;

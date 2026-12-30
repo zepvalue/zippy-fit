@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Alert, TouchableOpacity } from 'react-native';
-import { Image } from 'expo-image';
+import Zippy from '../components/game/Zippy';
 import { Stack } from 'expo-router';
 import { useAuthActions } from "@convex-dev/auth/react";
 import DuoButton from '../components/ui/DuoButton';
@@ -48,11 +48,7 @@ export default function AuthScreen() {
                 shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3,
                 // Removed overflow: 'hidden' to prevent clipping animation
             }}>
-                <Image
-                    source={require('../assets/mascot/zippy_happy.webp')}
-                    style={{ width: 110, height: 110 }}
-                    contentFit="contain"
-                />
+                <Zippy mood="happy" width={110} height={110} />
             </View>
             <Text style={styles.title}> ZippyFit </Text>
 

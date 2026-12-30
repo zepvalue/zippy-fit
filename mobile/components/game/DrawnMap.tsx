@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import type { Mood } from '../../features/home/homeState';
+import type { Mood } from '../../features/zippy/lines';
 import { colors } from '../../lib/colors';
 import { useScale } from '../../lib/scale';
 import MapBackdrop from './MapBackdrop';

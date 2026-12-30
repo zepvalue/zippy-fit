@@ -1,6 +1,6 @@
 export const MAX_HEARTS = 3;
 export const DUO_SIZE = 2;
-const DAYS_PER_FREEZE = 10;
+export const DAYS_PER_FREEZE = 10;
 const SPOT_COOLDOWN_DAYS = 7;
 
 export type Score = { streak: number; hearts: number; freezes: number };

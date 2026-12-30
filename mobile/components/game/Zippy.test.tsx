@@ -33,3 +33,9 @@ test('does not celebrate a workout from earlier today', async () => {
   await render(zippy(true));
   expect(doing()).toBe('sleepy');
 });
+
+test('works without a tap handler', async () => {
+  await render(<Zippy mood="happy" width={60} height={100} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Zippy' }));
+  expect(doing()).toBe('waving');
+});
