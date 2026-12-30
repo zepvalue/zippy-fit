@@ -1,0 +1,121 @@
+{
+ "1": {
+  "class_type": "LoadVideo",
+  "inputs": {
+   "file": "zippy_wan_proud.mp4"
+  },
+  "_meta": {
+   "title": "Load clip"
+  }
+ },
+ "2": {
+  "class_type": "GetVideoComponents",
+  "inputs": {
+   "video": [
+    "1",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Frames"
+  }
+ },
+ "3": {
+  "class_type": "RIFE VFI",
+  "inputs": {
+   "ckpt_name": "rife49.pth",
+   "frames": [
+    "2",
+    0
+   ],
+   "clear_cache_after_n_frames": 10,
+   "multiplier": 3,
+   "fast_mode": true,
+   "ensemble": true,
+   "scale_factor": 1.0,
+   "dtype": "float32",
+   "torch_compile": false,
+   "batch_size": 1
+  },
+  "_meta": {
+   "title": "Smooth x3"
+  }
+ },
+ "9": {
+  "class_type": "ImageFromBatch",
+  "inputs": {
+   "image": [
+    "3",
+    0
+   ],
+   "batch_index": 0,
+   "length": 16
+  },
+  "_meta": {
+   "title": "Take a small batch"
+  }
+ },
+ "5": {
+  "class_type": "LoadBackgroundRemovalModel",
+  "inputs": {
+   "bg_removal_name": "birefnet.safetensors"
+  },
+  "_meta": {
+   "title": "Matte model"
+  }
+ },
+ "6": {
+  "class_type": "RemoveBackground",
+  "inputs": {
+   "bg_removal_model": [
+    "5",
+    0
+   ],
+   "image": [
+    "9",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Remove background"
+  }
+ },
+ "7": {
+  "class_type": "MaskToImage",
+  "inputs": {
+   "mask": [
+    "6",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Mask as picture"
+  }
+ },
+ "8": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "7",
+    0
+   ],
+   "filename_prefix": "zippy/wrm_proud/m000"
+  },
+  "_meta": {
+   "title": "Save masks"
+  }
+ },
+ "4": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "3",
+    0
+   ],
+   "filename_prefix": "zippy/wrm_proud/f"
+  },
+  "_meta": {
+   "title": "Save frames"
+  }
+ }
+}
