@@ -25,16 +25,17 @@ export const WAVE_MS = 2042;
 /** Width of the pictures for a height of 1, and where Zippy is inside them. */
 export const ZIPPY_SHAPE = { width: 228 / 384, head: 0.15, feet: 0.98 };
 
-type Props = { mood: Mood; celebrate?: boolean; width: number; height: number; onPress?(): void };
+/** `cheers` counts the things to celebrate today. Zippy celebrates each time it grows. */
+type Props = { mood: Mood; cheers?: number; width: number; height: number; onPress?(): void };
 
-export default function Zippy({ mood, celebrate = false, width, height, onPress }: Props) {
+export default function Zippy({ mood, cheers = 0, width, height, onPress }: Props) {
   const [once, setOnce] = useState<{ clip: 'celebrating' | 'waving'; id: number } | null>(null);
-  const [wasCelebrating, setWasCelebrating] = useState(celebrate);
+  const [lastCheers, setLastCheers] = useState(cheers);
   const play = (clip: 'celebrating' | 'waving') => setOnce((last) => ({ clip, id: (last?.id ?? 0) + 1 }));
 
-  if (celebrate !== wasCelebrating) {
-    setWasCelebrating(celebrate);
-    if (celebrate) play('celebrating');
+  if (cheers !== lastCheers) {
+    setLastCheers(cheers);
+    if (cheers > lastCheers) play('celebrating');
   }
 
   useEffect(() => {

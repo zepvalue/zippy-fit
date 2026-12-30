@@ -20,10 +20,10 @@ const SWING = 0.28;
 const TAIL_RIGHT = 36;
 const ZIPPY = { width: 86, height: 120 };
 
-type Props = { days: MapDay[]; mood: Mood; line: string; onZippy(): void; onDay(day: MapDay): void };
+type Props = { days: MapDay[]; mood: Mood; cheers: number; line: string; onZippy(): void; onDay(day: MapDay): void };
 
 /** The flat map, for phones that cannot draw the 3D track. */
-export default function DrawnMap({ days, mood, line, onZippy, onDay }: Props) {
+export default function DrawnMap({ days, mood, cheers, line, onZippy, onDay }: Props) {
   const { width } = useWindowDimensions();
   const s = useScale();
   const row = s(ROW);
@@ -89,7 +89,7 @@ export default function DrawnMap({ days, mood, line, onZippy, onDay }: Props) {
       <View style={[styles.node, { left: zippyLeft, top: todayPoint.y - zippy.height / 2 }]}>
         <Zippy
           mood={mood}
-          celebrate={todayPoint.status === 'todayDone'}
+          cheers={cheers}
           width={zippy.width}
           height={zippy.height}
           onPress={onZippy}
