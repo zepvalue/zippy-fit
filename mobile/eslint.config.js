@@ -11,7 +11,7 @@ module.exports = defineConfig([
   {
     files: ['**/*.test.js'],
     languageOptions: {
-      globals: { describe: 'readonly', it: 'readonly', expect: 'readonly' },
+      globals: { describe: 'readonly', it: 'readonly', test: 'readonly', expect: 'readonly' },
     },
   },
   {

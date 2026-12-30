@@ -2,6 +2,13 @@
 
 .DEFAULT_GOAL := help
 
+# Windows: run recipes in Git Bash, found next to git, so make works from PowerShell and cmd.
+ifeq ($(OS),Windows_NT)
+GIT_ROOT := $(abspath $(shell git --exec-path)/../../..)
+SHELL := $(GIT_ROOT)/bin/bash.exe
+export PATH := $(GIT_ROOT)/usr/bin;$(PATH)
+endif
+
 help: ## Show this menu
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} \
 		/^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 } \

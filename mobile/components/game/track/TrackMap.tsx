@@ -1,23 +1,19 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
-  withSequence,
-  withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import type { Mood } from '../../../features/home/homeState';
 import { colors } from '../../../lib/colors';
 import { useScale } from '../../../lib/scale';
 import { DAYS_AHEAD, dayLabel, type DayStatus, type MapDay } from '../mapDays';
-import Zippy from '../Zippy';
+import Zippy, { ZIPPY_SHAPE } from '../Zippy';
 import type { DayLook, TrackDay } from './trackMesh';
 import { DAY_LENGTH, cameraAt, dayZ, project, trackPoint, visibleDays, type Camera, type Screen } from './trackPath';
 import TrackView from './TrackView';
@@ -36,23 +32,14 @@ const DAYS_PER_SCREEN = 5.1;
 const FAR_FROM_TODAY = 2;
 const TARGET = { width: 96, height: 56 };
 const TAIL_RIGHT = 36;
-const LEAP = 60;
 
 // Zippy stands on the right of the track, just before the arch.
 const STAND = { across: 0.8, back: 3.3, tall: 2.35 };
-const BODY = 0.71;
-// Where Zippy's head and feet are in each picture, as a part of its size.
-const POSE: Record<Mood, { head: number; feet: number; middle: number }> = {
-  happy: { head: 0.09, feet: 0.84, middle: 0.48 },
-  worried: { head: 0.13, feet: 0.85, middle: 0.46 },
-  sleepy: { head: 0.08, feet: 0.9, middle: 0.66 },
-};
-
 function zippyBox(camera: Camera, todayZ: number, size: Screen) {
   const z = todayZ - STAND.back;
   const feet = project(camera, trackPoint(STAND.across, z), size);
   const head = project(camera, trackPoint(STAND.across, z, STAND.tall), size);
-  const height = (feet.y - head.y) / BODY;
+  const height = (feet.y - head.y) / (ZIPPY_SHAPE.feet - ZIPPY_SHAPE.head);
   return { x: feet.x, feetY: feet.y, height, ahead: feet.distance > 1 };
 }
 
@@ -84,21 +71,11 @@ export default function TrackMap({ today, days, todayDone, partnerDone, mood, li
     [days],
   );
   const home = useMemo(() => zippyBox(cameraAt(todayZ, size), todayZ, size), [todayZ, size]);
-  const zippy = { width: home.height / 2, height: home.height };
-  const pose = POSE[mood];
+  const zippy = { width: home.height * ZIPPY_SHAPE.width, height: home.height };
 
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const scale = useSharedValue(1);
-  const leap = useSharedValue(0);
-
-  const wasDone = useRef(todayDone);
-  useEffect(() => {
-    if (todayDone && !wasDone.current && !still) {
-      leap.set(withDelay(150, withSequence(withTiming(1, { duration: 260 }), withSpring(0, { damping: 8, stiffness: 160 }))));
-    }
-    wasDone.current = todayDone;
-  }, [todayDone, still, leap]);
 
   const onFrame = useCallback(
     (step: number) => {
@@ -128,10 +105,9 @@ export default function TrackMap({ today, days, todayDone, partnerDone, mood, li
   const follow = useAnimatedStyle(() => ({
     transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: scale.get() }],
   }));
-  const jump = useAnimatedStyle(() => ({ transform: [{ translateY: leap.get() * -LEAP }] }));
   const bubbleFollow = useAnimatedStyle(() => ({
     opacity: scale.get() > 0.85 ? 1 : 0,
-    transform: [{ translateX: x.get() }, { translateY: y.get() - leap.get() * LEAP }],
+    transform: [{ translateX: x.get() }, { translateY: y.get() }],
   }));
 
   const seen = visibleDays(todayZ, stop, size);
@@ -184,8 +160,8 @@ export default function TrackMap({ today, days, todayDone, partnerDone, mood, li
             zippy,
             {
               left: home.x - zippy.width / 2,
-              top: home.feetY - zippy.height * pose.feet,
-              transformOrigin: [zippy.width / 2, zippy.height * pose.feet, 0],
+              top: home.feetY - zippy.height * ZIPPY_SHAPE.feet,
+              transformOrigin: [zippy.width / 2, zippy.height * ZIPPY_SHAPE.feet, 0],
             },
             follow,
           ]}
@@ -194,16 +170,14 @@ export default function TrackMap({ today, days, todayDone, partnerDone, mood, li
             style={[
               styles.shadow,
               {
-                top: zippy.height * (pose.feet - 0.02),
-                left: zippy.width * (pose.middle - 0.2),
+                top: zippy.height * (ZIPPY_SHAPE.feet - 0.02),
+                left: zippy.width * 0.29,
                 width: zippy.width * 0.4,
                 height: zippy.height * 0.022,
               },
             ]}
           />
-          <Animated.View style={jump}>
-            <Zippy mood={mood} width={zippy.width} height={zippy.height} style={null} onPress={onZippy} />
-          </Animated.View>
+          <Zippy mood={mood} celebrate={todayDone} width={zippy.width} height={zippy.height} onPress={onZippy} />
         </Animated.View>
 
         <Animated.View
@@ -211,7 +185,7 @@ export default function TrackMap({ today, days, todayDone, partnerDone, mood, li
           style={[
             styles.bubble,
             {
-              bottom: size.height - home.feetY + zippy.height * (pose.feet - pose.head) + 8,
+              bottom: size.height - home.feetY + zippy.height * (ZIPPY_SHAPE.feet - ZIPPY_SHAPE.head) + 8,
               right: size.width - home.x - TAIL_RIGHT - 8,
               maxWidth: size.width * 0.52,
             },

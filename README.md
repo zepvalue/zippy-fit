@@ -115,7 +115,7 @@ zippy-fit/
 
 ## 🎨 Credits
 
-Zippy's animated mascot GIFs were generated with [ComfyUI](https://github.com/comfyanonymous/ComfyUI).
+Zippy's animations were generated with [ComfyUI](https://github.com/comfyanonymous/ComfyUI).
 
 ---
 

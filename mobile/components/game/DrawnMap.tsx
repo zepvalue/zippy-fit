@@ -86,13 +86,15 @@ export default function DrawnMap({ days, mood, line, onZippy, onDay }: Props) {
         );
       })}
 
-      <Zippy
-        mood={mood}
-        width={zippy.width}
-        height={zippy.height}
-        style={[styles.node, { left: zippyLeft, top: todayPoint.y - zippy.height / 2 }]}
-        onPress={onZippy}
-      />
+      <View style={[styles.node, { left: zippyLeft, top: todayPoint.y - zippy.height / 2 }]}>
+        <Zippy
+          mood={mood}
+          celebrate={todayPoint.status === 'todayDone'}
+          width={zippy.width}
+          height={zippy.height}
+          onPress={onZippy}
+        />
+      </View>
       <View
         style={[
           styles.bubble,

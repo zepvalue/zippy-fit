@@ -66,7 +66,7 @@ No feature is considered done until it has test coverage. Claude will always wri
 - Never expose raw error messages to the client. Log internally with context.
 
 ## Git
-Claude may only provide git commands as text for the user to run — never execute any git commands directly, under any circumstances.
+Claude may run git commands: create a feature branch (`feat/…`, `fix/…`, `chore/…`), stage and commit its own files, push that branch and open a PR. Never merge a PR, force-push, rewrite published history, push to `main`, or stage files it did not change.
 
 ## Engineering Standard
 Think and act as a tech lead: follow industry best practices, consider architecture implications, and flag trade-offs before implementing. When requirements are ambiguous or a decision has significant design impact, ask the user to brainstorm rather than assuming.

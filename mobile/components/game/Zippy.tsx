@@ -1,52 +1,58 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect } from 'react';
-import { Image, Pressable, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
+import { Pressable } from 'react-native';
 import type { Mood } from '../../features/home/homeState';
 
-const IMAGES = {
-  happy: require('../../assets/animations/happy_zippy_animated.gif'),
-  worried: require('../../assets/animations/worried_zippy_animated.gif'),
-  sleepy: require('../../assets/animations/sleepy_zippy_animated.gif'),
+const CLIPS = {
+  happy: require('../../assets/mascot/zippy_happy.webp'),
+  worried: require('../../assets/mascot/zippy_worried.webp'),
+  sleepy: require('../../assets/mascot/zippy_sleepy.webp'),
+  celebrating: require('../../assets/mascot/zippy_celebrate.webp'),
+  waving: require('../../assets/mascot/zippy_tap.webp'),
 };
 
-type Props = { mood: Mood; width: number; height: number; style: StyleProp<ViewStyle>; onPress(): void };
+// How long each clip takes to play once.
+export const CELEBRATE_MS = 3042;
+export const WAVE_MS = 2042;
 
-export default function Zippy({ mood, width, height, style, onPress }: Props) {
-  const breath = useSharedValue(0);
-  const hop = useSharedValue(0);
+/** Width of the pictures for a height of 1, and where Zippy is inside them. */
+export const ZIPPY_SHAPE = { width: 228 / 384, head: 0.15, feet: 0.98 };
+
+type Props = { mood: Mood; celebrate: boolean; width: number; height: number; onPress(): void };
+
+export default function Zippy({ mood, celebrate, width, height, onPress }: Props) {
+  const [once, setOnce] = useState<{ clip: 'celebrating' | 'waving'; id: number } | null>(null);
+  const [wasCelebrating, setWasCelebrating] = useState(celebrate);
+  const play = (clip: 'celebrating' | 'waving') => setOnce((last) => ({ clip, id: (last?.id ?? 0) + 1 }));
+
+  if (celebrate !== wasCelebrating) {
+    setWasCelebrating(celebrate);
+    if (celebrate) play('celebrating');
+  }
 
   useEffect(() => {
-    breath.set(withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.quad) }), -1, true));
-  }, [breath]);
+    if (!once) return;
+    const timer = setTimeout(() => setOnce(null), once.clip === 'celebrating' ? CELEBRATE_MS : WAVE_MS);
+    return () => clearTimeout(timer);
+  }, [once]);
 
-  const motion = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: hop.get() * -height * 0.18 - breath.get() * 4 },
-      { scaleX: 1 - breath.get() * 0.02 },
-      { scaleY: 1 + breath.get() * 0.03 },
-    ],
-  }));
-
-  const jump = () => {
+  const tap = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    hop.set(withSequence(withTiming(1, { duration: 160 }), withSpring(0, { damping: 7, stiffness: 220 })));
+    if (once?.clip !== 'celebrating') play('waving');
     onPress();
   };
 
+  const clip = once?.clip ?? mood;
   return (
-    <Animated.View style={[style, motion]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Zippy" onPress={jump}>
-        <Image source={IMAGES[mood]} accessible={false} resizeMode="contain" style={{ width, height }} />
-      </Pressable>
-    </Animated.View>
+    <Pressable accessibilityRole="button" accessibilityLabel="Zippy" accessibilityValue={{ text: clip }} onPress={tap}>
+      <Image
+        key={once ? once.id : mood}
+        source={CLIPS[clip]}
+        accessible={false}
+        contentFit="contain"
+        style={{ width, height }}
+      />
+    </Pressable>
   );
 }

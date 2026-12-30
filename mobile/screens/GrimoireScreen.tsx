@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from 'convex/react';
-import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../convex/_generated/api';
 import { colors } from '../lib/colors';
@@ -28,9 +29,9 @@ export default function GrimoireScreen() {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Image
-                source={require('../assets/animations/happy_zippy_animated.gif')}
+                source={require('../assets/mascot/zippy_happy.webp')}
                 accessible={false}
-                resizeMode="contain"
+                contentFit="contain"
                 style={styles.zippy}
               />
               <Text style={styles.emptyText}>Finish a challenge to open your first scroll.</Text>
