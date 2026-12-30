@@ -1,7 +1,7 @@
 import { query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { getMembers, hasTrained, teamDay } from "./days";
-import { addDays, canRequestSpot, localDay, MAX_HEARTS } from "./gameRules";
+import { addDays, canRequestSpot, localDay, MAX_HEARTS, milestoneReached } from "./gameRules";
 
 export const get = query({
     args: {},
@@ -33,6 +33,7 @@ export const get = query({
                 last_miss: null,
                 needs_time_zone: false,
                 nudged_by_partner: false,
+                milestone_to_show: null,
                 today: localDay(Date.now(), "UTC"),
             };
         }
@@ -42,6 +43,8 @@ export const get = query({
         const partner = members.find((m) => m._id !== userId);
         const userDone = await hasTrained(ctx, userId, today);
         const partnerDone = partner ? await hasTrained(ctx, partner._id, today) : false;
+
+        const reached = milestoneReached(team.streak);
 
         const spotIsOpen = team.spot_date === today && team.spot_requester_id !== undefined;
         const spotRequestedBy = !spotIsOpen
@@ -70,6 +73,7 @@ export const get = query({
                 team.nudge_from_id === partner._id &&
                 team.last_nudge_at !== undefined &&
                 localDay(Date.parse(team.last_nudge_at), team.time_zone ?? "UTC") === today,
+            milestone_to_show: reached > (user.last_milestone_seen ?? 0) ? reached : null,
             today,
         };
     },

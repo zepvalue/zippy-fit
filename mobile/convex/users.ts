@@ -1,6 +1,7 @@
 import { mutation, query, MutationCtx } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
+import { milestoneReached } from "./gameRules";
 
 // Workout rows are shared duo history, not personal records — `workouts.history` renders
 // them for BOTH members. Hard-deleting a leaver's rows would rewrite their partner's
@@ -141,6 +142,27 @@ async function deleteTeamIfEmpty(
 
     await ctx.db.delete(teamId);
 }
+
+// Takes no value from the phone: the server knows the streak.
+export const seeMilestone = mutation({
+    args: {},
+    handler: async (ctx) => {
+        const userId = await getAuthUserId(ctx);
+        if (!userId) {
+            throw new Error("Unauthenticated");
+        }
+
+        const user = await ctx.db.get(userId);
+        const team = user?.team_id ? await ctx.db.get(user.team_id) : null;
+        if (!user || !team) return null;
+
+        const reached = milestoneReached(team.streak);
+        if (reached > (user.last_milestone_seen ?? 0)) {
+            await ctx.db.patch(userId, { last_milestone_seen: reached });
+        }
+        return null;
+    },
+});
 
 export const current = query({
     args: {},

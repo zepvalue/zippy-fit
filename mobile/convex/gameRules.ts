@@ -2,6 +2,8 @@ export const MAX_HEARTS = 3;
 export const DUO_SIZE = 2;
 export const DAYS_PER_FREEZE = 10;
 const SPOT_COOLDOWN_DAYS = 7;
+const FIRST_MILESTONES = [3, 7, 14, 30, 50];
+const DAYS_PER_LATER_MILESTONE = 100;
 
 export type Score = { streak: number; hearts: number; freezes: number };
 
@@ -42,6 +44,12 @@ export function closeMissedDay({ streak, hearts, freezes }: Score): Score {
     if (freezes > 0) return { streak, hearts, freezes: freezes - 1 };
     if (hearts > 1) return { streak, hearts: hearts - 1, freezes };
     return { streak: 0, hearts: MAX_HEARTS, freezes };
+}
+
+/** Close together at the start, then every 100 days. 0 means none yet. */
+export function milestoneReached(streak: number): number {
+    if (streak >= DAYS_PER_LATER_MILESTONE) return streak - (streak % DAYS_PER_LATER_MILESTONE);
+    return Math.max(0, ...FIRST_MILESTONES.filter((milestone) => milestone <= streak));
 }
 
 export function isDayComplete(args: {

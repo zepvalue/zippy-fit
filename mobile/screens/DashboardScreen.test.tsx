@@ -20,7 +20,7 @@ const duo = {
   has_team: true, team_id: 't', team_name: 'Duo', code: 'K7QP', member_count: 2, hearts: 2, streak: 12,
   freezes_available: 1, status: 'AT_RISK', user_completed_today: false, partner_completed_today: false,
   spot_requested_by: null, can_request_spot: true, last_miss: null, needs_time_zone: false,
-  nudged_by_partner: false, today: '2026-01-10',
+  nudged_by_partner: false, milestone_to_show: null, today: '2026-01-10',
 };
 
 async function show(changes: Partial<Record<keyof typeof duo, unknown>> = {}) {
@@ -37,7 +37,7 @@ beforeEach(() => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   mockQueries['challenges:get'] = { text: '30 minutes of cardio' };
   mockQueries['workouts:history'] = [{ date: '2026-01-09', complete: true }];
-  for (const name of ['workouts:log', 'teams:nudge', 'teams:spot', 'teams:ensureTimeZone']) {
+  for (const name of ['workouts:log', 'teams:nudge', 'teams:spot', 'teams:ensureTimeZone', 'users:seeMilestone']) {
     mockMutations[name] = jest.fn().mockResolvedValue({});
   }
 });
@@ -107,4 +107,30 @@ test('without a partner you can share the code, or train alone', async () => {
 test('an older duo sends its time zone once', async () => {
   await show({ needs_time_zone: true });
   expect(mockMutations['teams:ensureTimeZone']).toHaveBeenCalledWith({ time_zone: expect.any(String) });
+});
+
+describe('milestone screen', () => {
+  const dayDone = { status: 'SAFE', user_completed_today: true, partner_completed_today: true };
+
+  test('opens on a new milestone, and closing it saves that you saw it', async () => {
+    await show({ ...dayDone, streak: 7, milestone_to_show: 7 });
+    expect(screen.getByRole('header', { name: '7 day streak' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep going' }));
+    expect(mockMutations['users:seeMilestone']).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('header', { name: '7 day streak' })).toBeNull();
+  });
+
+  test('names the milestone, not the streak of today', async () => {
+    await show({ streak: 45, milestone_to_show: 30 });
+    expect(screen.getByRole('header', { name: '30 day streak' })).toBeTruthy();
+    expect(screen.queryByText(/45 days/)).toBeNull();
+  });
+
+  test('closes even when the save fails', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mockMutations['users:seeMilestone'].mockRejectedValue(new Error('offline'));
+    await show({ ...dayDone, streak: 7, milestone_to_show: 7 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep going' }));
+    expect(screen.queryByRole('header', { name: '7 day streak' })).toBeNull();
+  });
 });
