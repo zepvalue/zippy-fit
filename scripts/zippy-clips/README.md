@@ -34,6 +34,7 @@ All commands run from this folder. `wf` is any scratch folder.
 
    ```
    py -X utf8 build_webp.py ../../mobile/assets/mascot <mood>
+   For a clip that plays one time (the celebration, the wave), set `ONCE=1`: it keeps its last frame and does not loop.
    ```
 
 8. Add the clip to `CLIPS` in `mobile/components/game/Zippy.tsx`.
