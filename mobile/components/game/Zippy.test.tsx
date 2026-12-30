@@ -39,3 +39,22 @@ test('works without a tap handler', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Zippy' }));
   expect(doing()).toBe('waving');
 });
+
+type Shown = { props?: { source?: unknown }; children?: (Shown | string)[] | null };
+const picture = (node: Shown | string | null): unknown =>
+  !node || typeof node === 'string'
+    ? undefined
+    : (node.props?.source ?? node.children?.map(picture).find((source) => source !== undefined));
+
+test('every mood has its own clip', async () => {
+  const moods = ['happy', 'worried', 'sleepy', 'sad', 'proud', 'cheering', 'frozen'] as const;
+  const clips = new Set<string>();
+  for (const mood of moods) {
+    const view = await render(<Zippy mood={mood} width={60} height={100} />);
+    const source = picture(view.toJSON() as Shown);
+    expect(source).toBeDefined();
+    clips.add(JSON.stringify(source));
+    await view.unmount();
+  }
+  expect(clips.size).toBe(moods.length);
+});
