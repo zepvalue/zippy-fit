@@ -6,11 +6,15 @@ import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DebugMenu from '../components/game/DebugMenu';
+import Zippy, { ZIPPY_SHAPE } from '../components/game/Zippy';
 import { api } from '../convex/_generated/api';
+import { homeState } from '../features/home/homeState';
 import { shareInvite } from '../features/home/shareInvite';
 import { colors } from '../lib/colors';
 import { userMessage } from '../lib/userMessage';
 import TutorialScreen from './TutorialScreen';
+
+const ZIPPY_HEIGHT = 96;
 
 export default function MeScreen() {
   const insets = useSafeAreaInsets();
@@ -64,8 +68,17 @@ export default function MeScreen() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
-        <Text accessibilityRole="header" style={styles.title}>Me</Text>
-        {user?.email && <Text style={styles.email}>{user.email}</Text>}
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text accessibilityRole="header" style={styles.title}>Me</Text>
+            {user?.email && <Text style={styles.email}>{user.email}</Text>}
+          </View>
+          <Zippy
+            mood={dashboard ? homeState(dashboard).mood : 'happy'}
+            width={ZIPPY_HEIGHT * ZIPPY_SHAPE.width}
+            height={ZIPPY_HEIGHT}
+          />
+        </View>
 
         <Row icon="account-group" title="Invite code" value={dashboard?.code ?? ''} onPress={() => shareInvite(dashboard?.code ?? null)} />
         {(canNudge || nudged) && (
@@ -128,6 +141,8 @@ function Row({ icon, title, value = '', color = colors.ink, onPress }: RowProps)
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#fff' },
   content: { paddingHorizontal: 20, paddingBottom: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerText: { flex: 1 },
   title: { fontSize: 24, fontWeight: '900', color: colors.ink },
   email: { fontSize: 14, color: colors.muted, marginTop: 4 },
   row: {

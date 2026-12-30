@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Zippy, { ZIPPY_SHAPE } from '../../components/game/Zippy';
 import { MediaThumb } from '../../features/extra/media/MediaThumb';
 import { shareFiles } from '../../features/extra/media/share';
 import { useSelection } from '../../features/extra/media/useSelection';
@@ -10,6 +11,7 @@ import { useMedia } from '../../features/extra/storage/MediaProvider';
 
 const COLUMNS = 3;
 const GAP = 2;
+const ZIPPY_HEIGHT = 160;
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -94,7 +96,12 @@ export default function GalleryScreen() {
         numColumns={COLUMNS}
         columnWrapperStyle={{ gap: GAP }}
         contentContainerStyle={{ gap: GAP }}
-        ListEmptyComponent={<Text style={styles.empty}>No shots yet</Text>}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Zippy mood="happy" width={ZIPPY_HEIGHT * ZIPPY_SHAPE.width} height={ZIPPY_HEIGHT} />
+            <Text style={styles.emptyText}>No shots yet</Text>
+          </View>
+        }
         renderItem={({ item }) => {
           const isSelected = selection.selected.has(item.id);
           return (
@@ -133,7 +140,8 @@ const styles = StyleSheet.create({
   spacer: { width: 26 },
   action: { color: '#fff', fontSize: 16 },
   actions: { flexDirection: 'row', gap: 22 },
-  empty: { color: '#777', textAlign: 'center', marginTop: 80, fontSize: 16 },
+  empty: { alignItems: 'center', marginTop: 60, gap: 12 },
+  emptyText: { color: '#777', textAlign: 'center', fontSize: 16 },
   check: {
     position: 'absolute',
     top: 6,

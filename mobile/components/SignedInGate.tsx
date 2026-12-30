@@ -1,14 +1,17 @@
 import { useConvexAuth, useQuery } from 'convex/react';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { api } from '../convex/_generated/api';
 import AuthScreen from '../screens/AuthScreen';
 import TutorialScreen from '../screens/TutorialScreen';
+import Zippy, { ZIPPY_SHAPE } from './game/Zippy';
+
+const ZIPPY_HEIGHT = 200;
 
 function Loading() {
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000' }}>
-      <ActivityIndicator size="large" color="#FF4B4B" />
+      <Zippy mood="happy" width={ZIPPY_HEIGHT * ZIPPY_SHAPE.width} height={ZIPPY_HEIGHT} />
     </View>
   );
 }
