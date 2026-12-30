@@ -49,13 +49,14 @@ type Props = {
   todayDone: boolean;
   partnerDone: boolean;
   mood: Mood;
+  cheers: number;
   line: string;
   onZippy(): void;
   onDay(day: MapDay): void;
   onFail(): void;
 };
 
-export default function TrackMap({ today, days, todayDone, partnerDone, mood, line, onZippy, onDay, onFail }: Props) {
+export default function TrackMap({ today, days, todayDone, partnerDone, mood, cheers, line, onZippy, onDay, onFail }: Props) {
   const s = useScale();
   const [size, setSize] = useState<Screen>(useWindowDimensions());
   const focused = useIsFocused();
@@ -177,7 +178,7 @@ export default function TrackMap({ today, days, todayDone, partnerDone, mood, li
               },
             ]}
           />
-          <Zippy mood={mood} celebrate={todayDone} width={zippy.width} height={zippy.height} onPress={onZippy} />
+          <Zippy mood={mood} cheers={cheers} width={zippy.width} height={zippy.height} onPress={onZippy} />
         </Animated.View>
 
         <Animated.View

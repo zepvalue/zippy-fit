@@ -7,6 +7,7 @@ import {
   isDayComplete,
   isValidTimeZone,
   localDay,
+  milestoneReached,
 } from "./gameRules";
 
 describe("localDay", () => {
@@ -82,4 +83,9 @@ test("canRequestSpot allows one request per person in 7 days", () => {
   expect(canRequestSpot(undefined, "2026-05-08")).toBe(true);
   expect(canRequestSpot("2026-05-02", "2026-05-08")).toBe(false);
   expect(canRequestSpot("2026-05-01", "2026-05-08")).toBe(true);
+});
+
+test("milestoneReached is the highest milestone at or under the streak", () => {
+  const streaks = [0, 2, 3, 6, 7, 14, 45, 50, 99, 100, 199, 200, 250];
+  expect(streaks.map(milestoneReached)).toEqual([0, 0, 3, 3, 7, 14, 30, 50, 50, 100, 100, 200, 200]);
 });

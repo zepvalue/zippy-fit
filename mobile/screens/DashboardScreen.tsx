@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Confetti from '../components/game/Confetti';
 import JourneyMap from '../components/game/JourneyMap';
+import MilestoneMoment from '../components/game/MilestoneMoment';
 import SlideToComplete from '../components/game/SlideToComplete';
 import SpotSheet from '../components/game/SpotSheet';
 import { BigButton, DoneBadge } from '../components/ui/BigButton';
@@ -15,6 +16,7 @@ import { api } from '../convex/_generated/api';
 import { MAX_HEARTS } from '../convex/gameRules';
 import { homeState, type Dashboard } from '../features/home/homeState';
 import { shareInvite } from '../features/home/shareInvite';
+import { zippyLine } from '../features/zippy/lines';
 import { colors } from '../lib/colors';
 import { phoneTimeZone } from '../lib/phoneTimeZone';
 import { useScale } from '../lib/scale';
@@ -36,12 +38,14 @@ function Home({ dashboard }: { dashboard: Dashboard }) {
   const nudge = useMutation(api.teams.nudge);
   const askForSpot = useMutation(api.teams.spot);
   const ensureTimeZone = useMutation(api.teams.ensureTimeZone);
+  const seeMilestone = useMutation(api.users.seeMilestone);
 
   const [saving, setSaving] = useState(false);
   const [spotOpen, setSpotOpen] = useState(false);
-  // Days, not flags, so both choices expire at midnight.
+  // Days, not flags, so these choices expire at midnight.
   const [nudgedOn, setNudgedOn] = useState<string | null>(null);
   const [aloneOn, setAloneOn] = useState<string | null>(null);
+  const [closed, setClosed] = useState<{ milestone: number; day: string } | null>(null);
 
   const { today, hearts, streak, user_completed_today: userDone } = dashboard;
   const state = homeState(dashboard);
@@ -73,6 +77,14 @@ function Home({ dashboard }: { dashboard: Dashboard }) {
     } catch (e) {
       Alert.alert("Couldn't send the nudge", userMessage(e));
     }
+  };
+
+  const closedToday = closed?.day === today ? closed.milestone : null;
+  const milestone = dashboard.milestone_to_show === closedToday ? null : dashboard.milestone_to_show;
+  // The screen closes at once. If the save fails, it shows again the next time the app opens.
+  const closeMilestone = () => {
+    if (milestone !== null) setClosed({ milestone, day: today });
+    seeMilestone({}).catch((e) => console.warn('Milestone not saved', e));
   };
 
   const requestSpot = async () => {
@@ -146,9 +158,12 @@ function Home({ dashboard }: { dashboard: Dashboard }) {
           )}
         </View>
 
-        {action === 'done' && <Confetti />}
+        {action === 'done' && milestone === null && closedToday !== streak && <Confetti />}
       </View>
       {spotOpen && <SpotSheet onAsk={requestSpot} onClose={() => setSpotOpen(false)} />}
+      {milestone !== null && (
+        <MilestoneMoment days={milestone} says={zippyLine('milestone', dashboard, milestone)} onDone={closeMilestone} />
+      )}
     </GestureHandlerRootView>
   );
 }

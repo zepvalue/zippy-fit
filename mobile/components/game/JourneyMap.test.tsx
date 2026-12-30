@@ -35,6 +35,16 @@ describe.each(['3D track', 'drawn map'])('%s', (kind) => {
     expect(screen.queryByText('Ready?')).toBeNull();
   });
 
+  test('Zippy celebrates when your partner finishes after you', async () => {
+    const trained = (partnerDone: boolean) => (
+      <JourneyMap today="2026-01-10" days={history} todayDone partnerDone={partnerDone} mood="sleepy" says="Hi" />
+    );
+    await render(trained(false));
+    if (kind === 'drawn map') await act(async () => mockFail?.());
+    await screen.rerender(trained(true));
+    expect(screen.getByRole('button', { name: 'Zippy' }).props.accessibilityValue.text).toBe('celebrating');
+  });
+
   test('real news replaces what Zippy said after a tap', async () => {
     await show('Ready?');
     await fireEvent.press(screen.getByRole('button', { name: 'Zippy' }));

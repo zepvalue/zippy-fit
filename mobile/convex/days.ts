@@ -85,6 +85,13 @@ export async function closePastDays(ctx: MutationCtx, team: Doc<"teams">): Promi
         score = next;
     }
     await ctx.db.patch(team._id, { ...scoreFields(score), last_miss: lastMiss, closed_through: yesterday });
+
+    // A new streak earns its milestones again.
+    if (team.streak > 0 && score.streak === 0) {
+        for (const member of members) {
+            await ctx.db.patch(member._id, { last_milestone_seen: undefined });
+        }
+    }
 }
 
 export const closeDays = internalMutation({

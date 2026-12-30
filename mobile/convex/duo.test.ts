@@ -340,3 +340,63 @@ describe("dashboard", () => {
     expect((await ana.as.query(api.dashboard.get, {}))!.last_miss).toBeNull();
   });
 });
+
+describe("milestones", () => {
+  const milestone = async (who: { as: ReturnType<Backend["withIdentity"]> }) =>
+    (await who.as.query(api.dashboard.get, {}))!.milestone_to_show;
+
+  test("each person sees a new milestone once", async () => {
+    const t = convexTest(schema, modules);
+    const { ana, ben } = await makeDuo(t, { streak: 6 });
+    await ana.as.mutation(api.users.seeMilestone, {});
+    await ben.as.mutation(api.users.seeMilestone, {});
+    expect(await milestone(ana)).toBeNull();
+    await ana.as.mutation(api.workouts.log, train);
+    await ben.as.mutation(api.workouts.log, train);
+    expect(await milestone(ana)).toBe(7);
+
+    await ana.as.mutation(api.users.seeMilestone, {});
+    expect(await milestone(ana)).toBeNull();
+    expect(await milestone(ben)).toBe(7);
+  });
+
+  test("a duo that is past a milestone sees the highest one it passed", async () => {
+    const t = convexTest(schema, modules);
+    const { ana } = await makeDuo(t, { streak: 45 });
+    expect(await milestone(ana)).toBe(30);
+    await ana.as.mutation(api.users.seeMilestone, {});
+    expect(await milestone(ana)).toBeNull();
+  });
+
+  test("there is nothing to see before day 3", async () => {
+    const t = convexTest(schema, modules);
+    const { ana } = await makeDuo(t, { streak: 2 });
+    await ana.as.mutation(api.users.seeMilestone, {});
+    expect(await milestone(ana)).toBeNull();
+    expect((await t.run((ctx) => ctx.db.get(ana.userId)))!.last_milestone_seen).toBeUndefined();
+  });
+
+  test("after a streak reset the milestones start again", async () => {
+    const t = convexTest(schema, modules);
+    const { ana, ben, teamId } = await makeDuo(t, { streak: 3, hearts: 1 });
+    await ana.as.mutation(api.users.seeMilestone, {});
+    await ben.as.mutation(api.users.seeMilestone, {});
+
+    vi.setSystemTime(noonInNewYork("2026-01-12"));
+    await closeDays(t);
+    expect((await getTeam(t, teamId)).streak).toBe(0);
+
+    await t.run((ctx) => ctx.db.patch(teamId, { streak: 3 }));
+    expect(await milestone(ana)).toBe(3);
+    expect(await milestone(ben)).toBe(3);
+  });
+
+  test("a lost heart does not bring a seen milestone back", async () => {
+    const t = convexTest(schema, modules);
+    const { ana } = await makeDuo(t, { streak: 3 });
+    await ana.as.mutation(api.users.seeMilestone, {});
+    vi.setSystemTime(noonInNewYork("2026-01-12"));
+    await closeDays(t);
+    expect(await milestone(ana)).toBeNull();
+  });
+});

@@ -21,6 +21,8 @@ export default function JourneyMap({ today, days: history, todayDone, partnerDon
   const talk = {
     days,
     mood,
+    // One for your own workout, one more when the day is complete.
+    cheers: Number(todayDone) + Number(todayDone && partnerDone),
     line: reply.to === says ? reply.line : says,
     onZippy: () => {
       const taps = reply.to === says ? reply.taps : 0;

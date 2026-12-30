@@ -16,6 +16,7 @@ export default defineSchema({
         // Custom fields
         team_id: v.optional(v.id("teams")),
         last_spot_day: v.optional(v.string()),
+        last_milestone_seen: v.optional(v.number()),
     }).index("email", ["email"])
         .index("by_team_id", ["team_id"]),
 
