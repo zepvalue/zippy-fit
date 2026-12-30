@@ -1,136 +1,53 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Check, Flame, Lock } from 'lucide-react-native';
-import { MotiView } from 'moti';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useScale } from '../../lib/scale';
+import { dayLabel, type DayStatus, type MapDay } from './mapDays';
 
-export type PathNodeStatus = 'locked' | 'active' | 'done' | 'perfect';
+const LOOKS = {
+  empty: { size: 44, face: '#FFE3C2', shadow: '#E0A878', icon: null },
+  next: { size: 44, face: '#FFB970', shadow: '#D9822F', icon: null },
+  today: { size: 66, face: '#FF9600', shadow: '#C77400', icon: null },
+  todayDone: { size: 66, face: '#58CC02', shadow: '#58A700', icon: 'check-bold' },
+  trained: { size: 44, face: '#FFC800', shadow: '#D1A000', icon: 'check-bold' },
+  complete: { size: 44, face: '#EF4444', shadow: '#B91C1C', icon: 'fire' },
+} as const;
 
-interface PathNodeProps {
-    day: number;
-    status: PathNodeStatus;
-    isToday?: boolean;
-}
+export const nodeSize = (status: DayStatus) => LOOKS[status].size;
 
-export default function PathNode({ day, status }: PathNodeProps) {
-    // 1. Define colors and icons based on status
-    let faceColor = "#E5E5E5"; // Gray (Locked)
-    let shadowColor = "#C8C8C8";
-    let icon = <Lock size={24} color="#AFAFAF" />;
-    let textColor = "#AFAFAF";
-    let borderColor = 'rgba(255,255,255,0.2)';
-    let borderWidth = 4;
-    let size = 70; // Standard size
-
-    if (status === 'active') { // Current Day
-        faceColor = "#FF9600"; // Orange
-        shadowColor = "#D37C00";
-        icon = <></>; // Mascot will be placed by parent on top
-        textColor = "#FF9600";
-    } else if (status === 'done') {
-        faceColor = "#FFD700"; // Gold
-        shadowColor = "#D1B000";
-        icon = <Check size={28} color="white" strokeWidth={3} />;
-        textColor = "#FFD700";
-    } else if (status === 'perfect') {
-        faceColor = "#EF4444"; // Red/Hot
-        shadowColor = "#B91C1C";
-        icon = <Flame size={28} color="white" fill="white" />;
-        textColor = "#EF4444";
-    }
-
-    return (
-        <View style={[styles.container, { height: size + 30 }]}>
-            {/* Pulsing Ring for Active Node */}
-            {status === 'active' && (
-                <MotiView
-                    from={{ opacity: 0.5, scale: 1 }}
-                    animate={{ opacity: 0, scale: 1.5 }}
-                    transition={{
-                        type: 'timing',
-                        duration: 2000,
-                        loop: true,
-                    }}
-                    style={[styles.pulseRing, { width: size, height: size, borderRadius: size / 2 }]}
-                />
-            )}
-
-            {/* 2. The 3D Circle */}
-            <View style={[styles.nodeWrapper, { width: size + 10, height: size + 10 }]}>
-                <View style={[
-                    styles.nodeShadow,
-                    {
-                        backgroundColor: shadowColor,
-                        width: size,
-                        height: size,
-                        borderRadius: size / 2
-                    }
-                ]} />
-                <View style={[
-                    styles.nodeFace,
-                    {
-                        backgroundColor: faceColor,
-                        borderColor: borderColor,
-                        borderWidth: borderWidth,
-                        width: size,
-                        height: size,
-                        borderRadius: size / 2
-                    }
-                ]}>
-                    {icon}
-                </View>
-            </View>
-
-            {/* 3. The Floating Label */}
-            <View style={styles.labelContainer}>
-                <Text style={[styles.labelText, { color: textColor }]}>DAY {day}</Text>
-            </View>
+export default function PathNode({ day, onPress }: { day: MapDay; onPress(): void }) {
+  const s = useScale();
+  const { number, status } = day;
+  const { face, shadow, icon } = LOOKS[status];
+  const size = s(LOOKS[status].size);
+  const depth = s(4);
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  const isToday = status === 'today';
+  const scale = useSharedValue(1);
+  const bounce = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const press = () => {
+    void Haptics.selectionAsync();
+    scale.set(withSequence(withTiming(0.86, { duration: 80 }), withSpring(1, { damping: 6, stiffness: 260 })));
+    onPress();
+  };
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={dayLabel(day)} hitSlop={6} onPress={press}>
+      <Animated.View style={[{ width: size, height: size + depth }, bounce]}>
+        <View style={[styles.shadow, round, { top: depth, backgroundColor: shadow }]} />
+        <View style={[styles.face, round, { backgroundColor: face }]}>
+          {icon ? (
+            <MaterialCommunityIcons name={icon} size={size / 2} color={status === 'trained' ? '#3B1D00' : '#fff'} />
+          ) : (
+            <Text style={{ fontSize: s(isToday ? 22 : 15), fontWeight: '800', color: isToday ? '#3B1D00' : '#7C2D12' }}>{number}</Text>
+          )}
         </View>
-    );
+      </Animated.View>
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 10,
-    },
-    nodeWrapper: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 5,
-    },
-    nodeFace: {
-        justifyContent: 'center',
-        alignItems: 'center',
-        zIndex: 2,
-    },
-    nodeShadow: {
-        position: 'absolute',
-        top: 6,
-        zIndex: 1,
-    },
-    pulseRing: {
-        position: 'absolute',
-        backgroundColor: '#FF9600',
-        zIndex: 0,
-    },
-    labelContainer: {
-        backgroundColor: 'white',
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: '#E5E5E5',
-        position: 'absolute',
-        bottom: -10,
-        zIndex: 3,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 3,
-    },
-    labelText: {
-        fontWeight: '900',
-        fontSize: 12,
-    }
+  shadow: { position: 'absolute' },
+  face: { alignItems: 'center', justifyContent: 'center' },
 });

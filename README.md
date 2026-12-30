@@ -86,9 +86,9 @@ Run **`make help`** for the full list — admin/utility commands (screenshots, p
 ```
 zippy-fit/
 ├── mobile/              # React Native / Expo app
-│   ├── app/             # Expo Router routes (index, _layout)
-│   ├── screens/         # Dashboard, Auth, Tutorial
-│   ├── components/      # UI: ProfileModal, DuoButton, Container…
+│   ├── app/             # Expo Router routes: tabs and the Extra camera
+│   ├── screens/         # Dashboard, Grimoire, Me, Auth, Tutorial
+│   ├── components/      # UI: JourneyMap, SlideToComplete, BigButton…
 │   └── convex/          # Schema + serverless functions (teams, workouts, dashboard, admin…)
 ├── backend/             # FastAPI service
 ├── scripts/utils/       # Dev tooling — screenshot, reset_password, check_user, assign_team

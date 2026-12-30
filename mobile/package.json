@@ -27,10 +27,12 @@
     "expo": "~57.0.34",
     "expo-asset": "~57.0.22",
     "expo-blur": "~57.0.3",
+    "expo-build-properties": "~57.0.24",
     "expo-constants": "~57.0.25",
     "expo-dev-client": "~57.0.22",
     "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.4",
+    "expo-gl": "~57.0.5",
     "expo-haptics": "~57.0.3",
     "expo-image": "~57.0.5",
     "expo-linear-gradient": "~57.0.2",
@@ -78,7 +80,7 @@
   "jest": {
     "preset": "jest-expo",
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|standard-navigation)"
     ],
     "moduleFileExtensions": [
       "ts",
@@ -91,6 +93,7 @@
       "<rootDir>/convex/"
     ],
     "setupFiles": [
+      "react-native-gesture-handler/jestSetup.js",
       "./jest.setup.ts"
     ]
   },

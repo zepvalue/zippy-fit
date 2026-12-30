@@ -1,507 +1,192 @@
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Dimensions, TouchableOpacity, Platform, Alert, Image, Modal, ImageBackground, ActivityIndicator } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import React, { useState, useRef, useEffect } from 'react';
-import { useRouter } from 'expo-router';
-import { useQuery, useMutation } from 'convex/react';
-import { api } from '../convex/_generated/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { GestureDetector, Gesture, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate, Extrapolate, runOnJS, withTiming } from 'react-native-reanimated';
+import { useMutation, useQuery } from 'convex/react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Confetti from '../components/game/Confetti';
 import JourneyMap from '../components/game/JourneyMap';
-import ProfileModal from '../components/ui/ProfileModal';
-import ExtraButton from '../components/ui/ExtraButton';
-import DebugMenu from '../components/game/DebugMenu';
-import TutorialScreen from '../screens/TutorialScreen';
-import GrimoireModal from '../components/game/GrimoireModal';
-import ChallengeDrawer from '../components/game/ChallengeDrawer';
-import { useConvexAuth } from 'convex/react';
-import { useAuthActions } from "@convex-dev/auth/react";
+import SlideToComplete from '../components/game/SlideToComplete';
+import SpotSheet from '../components/game/SpotSheet';
+import { BigButton, DoneBadge } from '../components/ui/BigButton';
+import Beat from '../components/ui/Beat';
+import { api } from '../convex/_generated/api';
+import { MAX_HEARTS } from '../convex/gameRules';
+import { homeState, type Dashboard } from '../features/home/homeState';
+import { shareInvite } from '../features/home/shareInvite';
+import { colors } from '../lib/colors';
+import { phoneTimeZone } from '../lib/phoneTimeZone';
+import { useScale } from '../lib/scale';
+import { userMessage } from '../lib/userMessage';
 
-const { width } = Dimensions.get('window');
+const WORKOUT_MINUTES = 30;
 
 export default function DashboardScreen() {
-    const insets = useSafeAreaInsets();
-    const router = useRouter();
-    const { signOut } = useAuthActions();
+  const dashboard = useQuery(api.dashboard.get);
+  return dashboard ? <Home dashboard={dashboard} /> : null;
+}
 
-    // CONVEX QUERIES (Reactive!)
-    const dashboardData = useQuery(api.dashboard.get);
-    const challenge = useQuery(api.challenges.get);
-    const history = useQuery(api.workouts.history) || [];
+function Home({ dashboard }: { dashboard: Dashboard }) {
+  const insets = useSafeAreaInsets();
+  const s = useScale();
+  const challenge = useQuery(api.challenges.get);
+  const history = useQuery(api.workouts.history) ?? [];
+  const logWorkout = useMutation(api.workouts.log);
+  const nudge = useMutation(api.teams.nudge);
+  const askForSpot = useMutation(api.teams.spot);
+  const ensureTimeZone = useMutation(api.teams.ensureTimeZone);
 
-    // CONVEX MUTATIONS
-    const logWorkout = useMutation(api.workouts.log);
-    const sendNudge = useMutation(api.teams.nudge);
+  const [saving, setSaving] = useState(false);
+  const [spotOpen, setSpotOpen] = useState(false);
+  // Days, not flags, so both choices expire at midnight.
+  const [nudgedOn, setNudgedOn] = useState<string | null>(null);
+  const [aloneOn, setAloneOn] = useState<string | null>(null);
 
-    // LOCAL STATE
-    const [profileVisible, setProfileVisible] = useState(false);
-    const [debugVisible, setDebugVisible] = useState(false);
-    const [tutorialVisible, setTutorialVisible] = useState(false);
-    const [scrollVisible, setScrollVisible] = useState(false);
-    const [unlockedFact, setUnlockedFact] = useState<{ title: string; text: string } | null>(null);
-    const [grimoireVisible, setGrimoireVisible] = useState(false);
+  const { today, hearts, streak, user_completed_today: userDone } = dashboard;
+  const state = homeState(dashboard);
+  const trainingAlone = state.action === 'invite' && aloneOn === today && !userDone;
+  const action = trainingAlone ? 'slide' : state.action;
 
-    // Derived State from Convex Data
-    const isLoading = dashboardData === undefined;
+  const needsTimeZone = dashboard.needs_time_zone;
+  useEffect(() => {
+    if (!needsTimeZone) return;
+    ensureTimeZone({ time_zone: phoneTimeZone() }).catch((e) => console.warn('Time zone not saved', e));
+  }, [needsTimeZone, ensureTimeZone]);
 
-    // Safely extract data
-    const hasTeam = dashboardData?.has_team || false;
-    const teamId = dashboardData?.team_id;
-    const teamName = dashboardData?.team_name || "Loading...";
-    const teamCode = dashboardData?.code || "...";
-    const memberCount = dashboardData?.member_count || 1;
-    const hearts = dashboardData?.hearts || 3;
-    const streak = dashboardData?.streak || 0;
-    const freezes = dashboardData?.freezes_available || 0;
-    const status = dashboardData?.status || "AT_RISK";
-    const userDone = dashboardData?.user_completed_today || false;
-    const partnerDone = dashboardData?.partner_completed_today || false;
-    const challengeData = challenge || { text: "Loading...", base_count: 0, unit: "" };
-
-    const handleComplete = async () => {
-        console.log("🟢 HandleComplete Triggered in Dashboard!");
-        try {
-            // Optimistic updates are handled by Convex automatically!
-            // But we might want to show a spinner if it's slow.
-
-            const res = await logWorkout({ duration_minutes: 30 });
-            console.log("🟢 API Response for Workout:", JSON.stringify(res));
-
-            if (res.new_fact_id) {
-                // Fetch the fact text? 
-                // The mutation returns ID. We need the text.
-                // Ideally mutation returns the fact object. UseQuery for grimoire will update.
-                // For now, let's just say "New Fact Unlocked" and let them check Grimoire, 
-                // OR fetch grimoire and find it.
-                // Simpler: Just show "Check Grimoire!"
-                console.log("📜 New Fact unlocked!");
-                setUnlockedFact({ title: "New Knowledge!", text: "Check your grimoire to see what you learned." });
-                setTimeout(() => setScrollVisible(true), 1000);
-            }
-        } catch (e: any) {
-            console.error("Error logging workout", e);
-            Alert.alert("Error", e.message);
-        }
-    };
-
-    const getMascotStatus = () => {
-        if (status === 'SAFE') return 'SAFE';
-        if (userDone && status !== 'SAFE') return 'SLEEPING';
-        return status as 'SAFE' | 'AT_RISK' | 'SLEEPING';
-    };
-
-    // NUDGE LOGIC
-    const handleNudge = async () => {
-        if (!hasTeam) {
-            Alert.alert("Solo Mode", "You need a partner to nudge!");
-            return;
-        }
-        if (partnerDone) {
-            Alert.alert("Already Done!", "Your partner has already finished their workout. Give them a high five instead!");
-            return;
-        }
-
-        Alert.alert(
-            "Send Nudge?",
-            "Wake up your partner with a notification?",
-            [
-                { text: "Cancel", style: "cancel" },
-                {
-                    text: "NUDGE!",
-                    onPress: async () => {
-                        try {
-                            await sendNudge({});
-                            Alert.alert("Sent!", "Your partner has been nudged.");
-                        } catch (e: any) {
-                            Alert.alert("Error", e.message);
-                        }
-                    }
-                }
-            ]
-        );
-    };
-
-    // --- ANIMATIONS & GESTURES ---
-    const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-    const SHEET_HEIGHT = SCREEN_HEIGHT * 0.9; // 90% of screen to match style
-    const PEEK_HEIGHT = 280; // Height visible when collapsed (approx 250px content + padding)
-    const MAX_TRANSLATE_Y = SHEET_HEIGHT - PEEK_HEIGHT;
-
-    // 0 = Expanded (Top), 1 = Collapsed (Bottom)
-    // Actually let's do: 0 = Expanded, MAX = Collapsed.
-    // context: translateY
-    const translateY = useSharedValue(MAX_TRANSLATE_Y); // Default to Collapsed (Peek)
-    const context = useSharedValue({ y: 0 });
-
-    const gesture = Gesture.Pan()
-        .onStart(() => {
-            context.value = { y: translateY.value };
-        })
-        .onUpdate((event) => {
-            translateY.value = Math.max(0, Math.min(MAX_TRANSLATE_Y, context.value.y + event.translationY));
-        })
-        .onEnd((event) => {
-            // Snap Logic
-            if (event.velocityY > 500 || translateY.value > MAX_TRANSLATE_Y / 2) {
-                // Snap to Bottom (Collapsed)
-                translateY.value = withSpring(MAX_TRANSLATE_Y, { damping: 25, stiffness: 120 });
-            } else {
-                // Snap to Top (Expanded)
-                translateY.value = withSpring(0, { damping: 25, stiffness: 120 });
-            }
-        });
-
-    // Reactive Map Styles
-    // When translateY is 0 (Expanded) -> Scale is 0.85
-    // When translateY is MAX (Collapsed) -> Scale is 1.0
-    const rMapStyle = useAnimatedStyle(() => {
-        const scale = interpolate(translateY.value, [0, MAX_TRANSLATE_Y], [0.85, 1.0], Extrapolate.CLAMP);
-        const mapTranslateY = interpolate(translateY.value, [0, MAX_TRANSLATE_Y], [-50, 0], Extrapolate.CLAMP);
-        return {
-            transform: [{ scale }, { translateY: mapTranslateY }]
-        };
-    });
-
-    const rSheetStyle = useAnimatedStyle(() => {
-        return {
-            transform: [{ translateY: translateY.value }]
-        };
-    });
-
-    if (isLoading) {
-        return (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                <Text>Loading...</Text>
-            </View>
-        );
+  const complete = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await logWorkout({ duration_minutes: WORKOUT_MINUTES });
+    } catch (e) {
+      Alert.alert("Couldn't save your workout", userMessage(e));
+    } finally {
+      setSaving(false);
     }
+  };
 
-    // const insets = useSafeAreaInsets(); // Removed (moved to top)
+  const wakePartner = async () => {
+    try {
+      await nudge({});
+      setNudgedOn(today);
+    } catch (e) {
+      Alert.alert("Couldn't send the nudge", userMessage(e));
+    }
+  };
 
-    return (
-        <GestureHandlerRootView style={{ flex: 1 }}>
-            <ImageBackground
-                source={require('../assets/images/fitness_bg.png')}
-                style={styles.backgroundImage}
-                resizeMode="cover"
-            >
-                <StatusBar style="dark" />
+  const requestSpot = async () => {
+    setSpotOpen(false);
+    try {
+      await askForSpot({});
+    } catch (e) {
+      Alert.alert("Couldn't ask for a spot", userMessage(e));
+    }
+  };
 
-                {/* LAYER 0: GAME WORLD (Background - Fullscreen) */}
-                <Animated.View style={[styles.mapContainer, rMapStyle]}>
-                    <JourneyMap
-                        history={history.map(h => h.date)}
-                        canRequestSpot={false}
-                    />
-                </Animated.View>
+  const titles = {
+    slide: challenge?.text ?? ' ',
+    nudge: 'You did it!',
+    invite: `Invite code: ${dashboard.code}`,
+    done: 'See you tomorrow',
+  };
 
-                {/* LAYER 1: HEADER (Gamer HUD) */}
-                <View style={{ flex: 1, position: 'relative', pointerEvents: 'box-none' }}>
-                    <View style={{
-                        position: 'absolute',
-                        top: 0,
-                        width: '100%',
-                        zIndex: 50,
-                        paddingTop: insets.top + 10,
-                        paddingHorizontal: 20,
-                        alignItems: 'center',
-                        gap: 8,
-                    }}>
-                        {/* SINGLE MEGA PILL: Grimoire | Team | Stats | Settings */}
-                        <View style={styles.megaPill}>
-                            {/* 1. Grimoire (Left) */}
-                            <TouchableOpacity
-                                onPress={() => { setGrimoireVisible(true); setProfileVisible(false); }}
-                                activeOpacity={0.7}
-                                style={{ paddingHorizontal: 4 }}
-                            >
-                                <MaterialCommunityIcons name="script-text-outline" size={20} color="#1F2937" />
-                            </TouchableOpacity>
+  return (
+    <GestureHandlerRootView style={styles.fill}>
+      <View style={styles.fill}>
+        <View style={styles.map}>
+          <JourneyMap
+            today={today}
+            days={history}
+            todayDone={userDone}
+            partnerDone={dashboard.partner_completed_today}
+            mood={state.mood}
+            says={state.says}
+          />
+        </View>
+        <LinearGradient
+          colors={['rgba(196,62,10,0.9)', 'rgba(196,62,10,0.55)', 'rgba(196,62,10,0)']}
+          style={[styles.header, { paddingTop: insets.top + 8 }]}
+        >
+          <View accessible accessibilityLabel={`Streak: ${streak} days`} style={styles.row}>
+            <MaterialCommunityIcons name="fire" size={s(26)} color="#fff" />
+            <Text style={[styles.streak, { fontSize: s(24) }]}>{streak}</Text>
+          </View>
+          <View accessible accessibilityLabel={`Hearts: ${hearts} of ${MAX_HEARTS}`} style={styles.row}>
+            {Array.from({ length: MAX_HEARTS }, (_, i) => {
+              const heart = <MaterialCommunityIcons name={i < hearts ? 'heart' : 'heart-outline'} size={s(20)} color="#fff" />;
+              return i === hearts - 1 ? <Beat key={i}>{heart}</Beat> : <View key={i}>{heart}</View>;
+            })}
+          </View>
+        </LinearGradient>
 
-                            {/* Divider */}
-                            <View style={{ width: 1, height: 16, backgroundColor: '#E5E7EB', marginHorizontal: 8 }} />
+        <View style={[styles.panel, { paddingTop: s(18), paddingBottom: s(12) }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { fontSize: s(21), lineHeight: s(26), marginBottom: s(14) }]}
+          >
+            {titles[action]}
+          </Text>
+          {action === 'slide' && <SlideToComplete busy={saving} onComplete={complete} />}
+          {action === 'nudge' &&
+            (nudgedOn === today ? (
+              <DoneBadge icon="check-bold" title="Nudge sent" />
+            ) : (
+              <BigButton icon="bell-ring" title="Wake them up" onPress={wakePartner} />
+            ))}
+          {action === 'invite' && (
+            <BigButton icon="share-variant" title="Invite my partner" onPress={() => shareInvite(dashboard.code)} />
+          )}
+          {action === 'done' && <DoneBadge icon="check-bold" title="Done for today" />}
+          {action === 'slide' && dashboard.can_request_spot && (
+            <TextLink title="Can't today?" onPress={() => setSpotOpen(true)} />
+          )}
+          {action === 'invite' && !userDone && (
+            <TextLink title="Train alone today" onPress={() => setAloneOn(today)} />
+          )}
+        </View>
 
-                            {/* 2. Team Widget (Center) */}
-                            {hasTeam && (
-                                <>
-                                    <View style={styles.miniAvatarRow}>
-                                        <View style={[styles.miniAvatarCircle, userDone ? styles.avatarDone : styles.avatarNotReady]}>
-                                            <MaterialCommunityIcons name="account" size={16} color={userDone ? "#059669" : "#9CA3AF"} />
-                                        </View>
-                                        <View style={[styles.miniConnector, { backgroundColor: (userDone && partnerDone) ? '#10B981' : '#E5E7EB' }]} />
-                                        <TouchableOpacity
-                                            onPress={handleNudge}
-                                            activeOpacity={0.7}
-                                            style={[styles.miniAvatarCircle, partnerDone ? styles.avatarDone : styles.avatarNotReady]}
-                                        >
-                                            <MaterialCommunityIcons
-                                                name={partnerDone ? "check" : "bell-ring"}
-                                                size={partnerDone ? 16 : 14}
-                                                color={partnerDone ? "#059669" : (status === 'SAFE' ? '#9CA3AF' : '#F97316')}
-                                            />
-                                        </TouchableOpacity>
-                                    </View>
-                                    {/* Divider */}
-                                    <View style={{ width: 1, height: 16, backgroundColor: '#E5E7EB', marginHorizontal: 8 }} />
-                                </>
-                            )}
+        {action === 'done' && <Confetti />}
+      </View>
+      {spotOpen && <SpotSheet onAsk={requestSpot} onClose={() => setSpotOpen(false)} />}
+    </GestureHandlerRootView>
+  );
+}
 
-                            {/* 3. Stats */}
-                            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                                    <MaterialCommunityIcons name="heart" size={14} color="#EF4444" />
-                                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#1F2937' }}>{hearts}</Text>
-                                </View>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                                    <MaterialCommunityIcons name="fire" size={14} color="#F97316" />
-                                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#1F2937' }}>{streak}</Text>
-                                </View>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                                    <MaterialCommunityIcons name="snowflake" size={14} color="#3B82F6" />
-                                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#1F2937' }}>{freezes}</Text>
-                                </View>
-                            </View>
-
-                            {/* Divider */}
-                            <View style={{ width: 1, height: 16, backgroundColor: '#E5E7EB', marginHorizontal: 8 }} />
-
-                            {/* 4. Settings (Right) */}
-                            <TouchableOpacity
-                                onPress={() => { setProfileVisible(true); setGrimoireVisible(false); }}
-                                activeOpacity={0.7}
-                                style={{ paddingHorizontal: 4 }}
-                            >
-                                <MaterialCommunityIcons name="cog" size={20} color="#1F2937" />
-                            </TouchableOpacity>
-                        </View>
-                        <ExtraButton />
-                    </View>
-                </View>
-
-                {/* TEAM AVATARS ROW (Moved to Top) */}
-
-                {/* LAYER 2: DRAWER (Foreground) */}
-                <GestureDetector gesture={gesture}>
-                    <Animated.View style={[styles.drawerSheet, rSheetStyle]}>
-
-
-
-                        <ChallengeDrawer
-                            challengeData={challengeData}
-                            onComplete={handleComplete}
-                            isCompleted={userDone}
-                            mascotStatus={getMascotStatus()}
-                        />
-                    </Animated.View>
-                </GestureDetector>
-
-                <ProfileModal
-                    visible={profileVisible}
-                    onClose={() => setProfileVisible(false)}
-                    code={teamCode}
-                    onDebug={() => setDebugVisible(true)}
-                    onReplayTutorial={() => { setProfileVisible(false); setTutorialVisible(true); }}
-                />
-
-                <DebugMenu
-                    visible={debugVisible}
-                    onClose={() => setDebugVisible(false)}
-                    onReset={async () => {
-                        await AsyncStorage.clear();
-                        await signOut();
-                    }}
-                    token=""
-                />
-
-                {/* TUTORIAL MODAL */}
-                <Modal visible={tutorialVisible} animationType="fade" transparent statusBarTranslucent>
-                    <TutorialScreen asCard onComplete={() => setTutorialVisible(false)} />
-                </Modal>
-
-                {/* GRIMOIRE MODAL */}
-                <GrimoireModal
-                    visible={grimoireVisible}
-                    onClose={() => setGrimoireVisible(false)}
-                />
-
-            </ImageBackground >
-        </GestureHandlerRootView >
-    );
+function TextLink({ title, onPress }: { title: string; onPress(): void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={styles.link}>
+      <Text style={styles.linkText}>{title}</Text>
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
-    backgroundImage: {
-        flex: 1,
-        width: '100%',
-        height: '100%'
-    },
-    container: {
-        flex: 1,
-        backgroundColor: 'transparent',
-    },
-    mapContainer: {
-        ...StyleSheet.absoluteFill,
-        zIndex: 0,
-        // justifyContent: 'center' // Removed to allow full scroll
-    },
-    drawerSheet: {
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        // Height handled by content or minHeight
-        // But we need to translate it.
-        // Actually, for a bottom sheet, we usually set a high height and translate it down.
-        height: Dimensions.get('window').height * 0.9, // 90% screen height
-        justifyContent: 'flex-start',
-        zIndex: 100,
-    },
-    // ... kept old styles for modal/header ...
-    headerGlass: {
-        width: '100%',
-        zIndex: 50,
-    },
-    headerContent: {
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingBottom: 2,
-        width: '100%',
-    },
-    // REMOVED unused superPill and large avatar styles
-    megaPill: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.95)',
-        borderRadius: 30,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
-        height: 52
-    },
-    // MINI WIDGET STYLES
-    miniAvatarRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6
-    },
-    miniAvatarCircle: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 2,
-        backgroundColor: 'rgba(255,255,255,0.8)'
-    },
-    miniConnector: {
-        width: 16,
-        height: 3,
-        borderRadius: 1.5
-    },
-    avatarDone: {
-        borderColor: '#10B981',
-        backgroundColor: '#D1FAE5'
-    },
-    avatarNotReady: {
-        borderColor: '#E5E7EB',
-        backgroundColor: '#F9FAFB'
-    },
-    avatarLabel: {
-        fontSize: 8,
-        fontWeight: '900',
-        color: '#FFFFFF',
-        textShadowColor: 'rgba(0, 0, 0, 0.3)',
-        textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 3
-    },
-    // REMOVED old actionSheet and dragHandle styles, replaced by drawerSheet
-    actionSheet: {
-        position: 'absolute',
-        bottom: 0,
-        width: '100%',
-        height: '45%',
-        backgroundColor: '#FFFFFF',
-        borderTopLeftRadius: 40,
-        borderTopRightRadius: 40,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: -5 },
-        shadowOpacity: 0.2,
-        shadowRadius: 10,
-        elevation: 20,
-        paddingTop: 10,
-        alignItems: 'center'
-    },
-    dragHandle: {
-        width: 60,
-        height: 6,
-        backgroundColor: '#E5E7EB',
-        borderRadius: 3,
-        marginBottom: 10,
-        marginTop: 5
-    },
-    sectionTitle: {
-        fontSize: 14,
-        fontWeight: '900',
-        color: '#9CA3AF',
-        marginBottom: 20,
-        letterSpacing: 1
-    },
-    teamStatusCard: {
-        paddingVertical: 10,
-        paddingHorizontal: 30,
-        marginBottom: 20,
-        alignItems: 'center',
-        width: '100%',
-        maxWidth: 350
-    },
-    teamStatusText: {
-        marginTop: 10,
-        fontSize: 12,
-        fontWeight: '700',
-        color: '#FFFFFF',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-        textShadowColor: 'rgba(0, 0, 0, 0.3)',
-        textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 3
-    },
-    bottomTabBar: {
-        position: 'absolute',
-        bottom: 30,
-        width: '80%',
-        alignSelf: 'center',
-        flexDirection: 'row',
-        borderRadius: 40,
-        overflow: 'hidden',
-        borderTopWidth: 0,
-        paddingHorizontal: 20,
-        paddingTop: 15,
-        paddingBottom: 15,
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-        elevation: 10,
-    },
-    tabButton: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-        flex: 1,
-    },
-    tabLabel: {
-        fontSize: 10,
-        fontWeight: '700',
-        color: '#6B7280'
-    }
+  fill: { flex: 1 },
+  // The panel's round corners sit on top of the map.
+  map: { flex: 1, marginBottom: -24 },
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    pointerEvents: 'none',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingBottom: 36,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  streak: { fontWeight: '900', color: '#fff' },
+  panel: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  title: { fontWeight: '900', color: colors.ink, textAlign: 'center' },
+  link: { marginBottom: -8, minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' },
+  linkText: { fontSize: 14, fontWeight: '700', color: colors.link },
 });

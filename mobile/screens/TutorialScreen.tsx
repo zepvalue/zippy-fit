@@ -5,6 +5,8 @@ import { useRouter, Stack } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMutation } from 'convex/react';
 import { api } from '../convex/_generated/api';
+import { phoneTimeZone } from '../lib/phoneTimeZone';
+import { userMessage } from '../lib/userMessage';
 
 interface TutorialScreenProps {
     onComplete?: () => void;
@@ -25,15 +27,15 @@ export default function TutorialScreen({ onComplete, asCard = false }: TutorialS
     const handleCreateTeam = async () => {
         setLoading(true);
         try {
-            const result = await createTeam({});
+            const result = await createTeam({ time_zone: phoneTimeZone() });
             Alert.alert("Team Created!", `Your invite code is: ${result.code}`);
             if (onComplete) {
                 onComplete();
             } else {
                 router.replace('/');
             }
-        } catch (error: any) {
-            Alert.alert("Error", error.message || "Failed to create team");
+        } catch (error) {
+            Alert.alert("Couldn't create your duo", userMessage(error));
         } finally {
             setLoading(false);
         }
@@ -46,15 +48,15 @@ export default function TutorialScreen({ onComplete, asCard = false }: TutorialS
         }
         setLoading(true);
         try {
-            const result = await joinTeam({ code: inviteCode });
+            await joinTeam({ code: inviteCode });
             Alert.alert("Joined!", `Welcome to the team.`);
             if (onComplete) {
                 onComplete();
             } else {
                 router.replace('/');
             }
-        } catch (error: any) {
-            Alert.alert("Error", error.message || "Invalid code");
+        } catch (error) {
+            Alert.alert("Couldn't join", userMessage(error));
         } finally {
             setLoading(false);
         }
@@ -70,7 +72,7 @@ export default function TutorialScreen({ onComplete, asCard = false }: TutorialS
         },
         {
             title: "Keep the Streak",
-            description: "Work out every day to build your streak. If one person misses, you both lose hearts!",
+            description: "Your streak grows when you both train. Miss a day and you lose one of 3 hearts. Lose all 3 and the streak starts again.",
             icon: "fire"
         },
         {
@@ -89,7 +91,11 @@ export default function TutorialScreen({ onComplete, asCard = false }: TutorialS
             <Text style={styles.title}>{slides[step].title}</Text>
             <Text style={[styles.description, asCard && styles.descriptionCard]}>{slides[step].description}</Text>
 
-            {step < 2 ? (
+            {asCard && step === 1 ? (
+                <TouchableOpacity style={styles.button} onPress={onComplete}>
+                    <Text style={styles.buttonText}>Got it</Text>
+                </TouchableOpacity>
+            ) : step < 2 ? (
                 <TouchableOpacity style={styles.button} onPress={() => setStep(step + 1)}>
                     <Text style={styles.buttonText}>Next</Text>
                 </TouchableOpacity>
@@ -129,7 +135,7 @@ export default function TutorialScreen({ onComplete, asCard = false }: TutorialS
         </>
     );
 
-    // Refresher: centered card over a dimmed backdrop (matches ProfileModal).
+    // Refresher: centered card over a dimmed backdrop.
     if (asCard) {
         return (
             <View style={styles.backdrop}>

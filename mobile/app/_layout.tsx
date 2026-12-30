@@ -35,7 +35,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <Stack screenOptions={{ headerShown: false }}>
           {/* This configuration applies to ALL screens */}
-          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
         </Stack>
       </SafeAreaProvider>
     </ConvexClientProvider>
