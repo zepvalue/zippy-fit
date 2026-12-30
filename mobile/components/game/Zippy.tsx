@@ -18,7 +18,7 @@ const CLIPS: Record<Clip, number> = {
   sad: worried,
   proud: celebrating,
   cheering: happy,
-  frozen: worried,
+  frozen: happy,
   celebrating,
   waving: require('../../assets/mascot/zippy_tap.webp'),
 };
