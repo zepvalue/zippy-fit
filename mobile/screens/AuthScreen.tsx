@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { useAuthActions } from "@convex-dev/auth/react";
 import DuoButton from '../components/ui/DuoButton';
 import Container from '@/components/ui/Container';
+import { userMessage } from '../lib/userMessage';
 
 export default function AuthScreen() {
     const { signIn } = useAuthActions();
@@ -24,11 +25,12 @@ export default function AuthScreen() {
             await signIn("password", { email, password, flow });
             // For email verification flow, we might need to handle the step parameter
             // But for simple password auth (if configured dev mode or without verification), it might just log in.
-        } catch (error: any) {
-            let errorMsg = error.message || "Unknown error";
-            if (errorMsg.includes("InvalidSecret")) {
+        } catch (error) {
+            const raw = error instanceof Error ? error.message : "";
+            let errorMsg = userMessage(error);
+            if (raw.includes("InvalidSecret")) {
                 errorMsg = "Incorrect password.";
-            } else if (errorMsg.includes("InvalidAccountId")) {
+            } else if (raw.includes("InvalidAccountId")) {
                 errorMsg = "Account not found.";
             }
             Alert.alert("Authentication Failed", errorMsg);

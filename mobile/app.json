@@ -56,7 +56,15 @@
       "expo-web-browser",
       "expo-asset",
       "expo-status-bar",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

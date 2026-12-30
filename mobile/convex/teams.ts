@@ -1,6 +1,8 @@
-import { v } from "convex/values";
-import { mutation, query, internalMutation } from "./_generated/server";
-import { Id } from "./_generated/dataModel";
+import { ConvexError, v } from "convex/values";
+import { mutation, MutationCtx } from "./_generated/server";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { completeTodayIfDone, getMembers, hasTrained, teamDay } from "./days";
+import { canRequestSpot, DUO_SIZE, isValidTimeZone, MAX_HEARTS } from "./gameRules";
 
 // Helper to generate code (simple implementation)
 function generateCode(length: number = 4) {
@@ -12,11 +14,20 @@ function generateCode(length: number = 4) {
     return result;
 }
 
-import { getAuthUserId } from "@convex-dev/auth/server";
+async function unusedCode(ctx: MutationCtx): Promise<string> {
+    for (;;) {
+        const code = generateCode();
+        const taken = await ctx.db
+            .query("teams")
+            .withIndex("by_code", (q) => q.eq("code", code))
+            .first();
+        if (!taken) return code;
+    }
+}
 
 export const create = mutation({
-    args: {},
-    handler: async (ctx) => {
+    args: { time_zone: v.optional(v.string()) },
+    handler: async (ctx, args) => {
         const userId = await getAuthUserId(ctx);
         if (!userId) {
             throw new Error("Unauthenticated");
@@ -26,17 +37,18 @@ export const create = mutation({
         const user = await ctx.db.get(userId);
 
         if (user?.team_id) {
-            throw new Error("You are already in a team!");
+            throw new ConvexError("You are already in a duo.");
         }
 
         // 2. Create Team
-        const code = generateCode();
+        const code = await unusedCode(ctx);
         const teamId = await ctx.db.insert("teams", {
             code,
             name: "Untitled Duo",
-            hearts: 3,
+            hearts: MAX_HEARTS,
             streak: 0,
             freezes_available: 0,
+            time_zone: args.time_zone && isValidTimeZone(args.time_zone) ? args.time_zone : "UTC",
         });
 
         // 3. Link User to Team
@@ -54,26 +66,36 @@ export const join = mutation({
             throw new Error("Unauthenticated");
         }
 
+        const user = await ctx.db.get(userId);
+        if (user?.team_id) {
+            throw new ConvexError("You are already in a duo.");
+        }
+
         // 1. Find team
+        const code = args.code.trim().toUpperCase();
         const team = await ctx.db
             .query("teams")
-            .withIndex("by_code", (q) => q.eq("code", args.code.toUpperCase()))
+            .withIndex("by_code", (q) => q.eq("code", code))
             .unique();
 
         if (!team) {
-            throw new Error("Invalid invite code");
+            throw new ConvexError("We can't find that invite code.");
+        }
+        if ((await getMembers(ctx, team._id)).length >= DUO_SIZE) {
+            throw new ConvexError("That duo is already full.");
         }
 
         // 2. Join
         await ctx.db.patch(userId, { team_id: team._id });
 
-        // 3. Cleanup old nudges
+        // 3. Cleanup old nudges. The first day that can cost a heart is tomorrow.
         await ctx.db.patch(team._id, {
             last_nudge_at: undefined,
-            nudge_from_id: undefined
+            nudge_from_id: undefined,
+            closed_through: teamDay(team),
         });
 
-        return { team_id: team._id, code: args.code, message: "Joined successfully" };
+        return { team_id: team._id, code, message: "Joined successfully" };
     }
 });
 
@@ -86,14 +108,43 @@ export const spot = mutation({
         const user = await ctx.db.get(userId);
         if (!user?.team_id) throw new Error("No team found");
 
-        const today = new Date().toISOString().split("T")[0];
+        const team = await ctx.db.get(user.team_id);
+        if (!team) throw new Error("No team found");
+        if ((await getMembers(ctx, team._id)).length < DUO_SIZE) {
+            throw new ConvexError("You need a partner to ask for a spot.");
+        }
 
-        await ctx.db.patch(user.team_id, {
-            spot_requester_id: userId,
-            spot_date: today,
-        });
+        const today = teamDay(team);
+        if (await hasTrained(ctx, userId, today)) {
+            throw new ConvexError("You have already trained today.");
+        }
+        if (team.spot_date === today && team.spot_requester_id !== userId) {
+            throw new ConvexError("Your partner has already asked for a spot today.");
+        }
+        if (!canRequestSpot(user.last_spot_day, today)) {
+            throw new ConvexError("You can ask for one spot every 7 days.");
+        }
+
+        await ctx.db.patch(userId, { last_spot_day: today });
+        await ctx.db.patch(team._id, { spot_requester_id: userId, spot_date: today });
+        await completeTodayIfDone(ctx, team._id);
 
         return { message: "Spot requested" };
+    }
+});
+
+// Duos made before time zones were stored get one from the first phone that opens the app.
+export const ensureTimeZone = mutation({
+    args: { time_zone: v.string() },
+    handler: async (ctx, args) => {
+        const userId = await getAuthUserId(ctx);
+        if (!userId) throw new Error("Unauthenticated");
+
+        const user = await ctx.db.get(userId);
+        const team = user?.team_id ? await ctx.db.get(user.team_id) : null;
+        if (!team || team.time_zone || !isValidTimeZone(args.time_zone)) return;
+
+        await ctx.db.patch(team._id, { time_zone: args.time_zone });
     }
 });
 

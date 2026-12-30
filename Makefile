@@ -1,4 +1,4 @@
-.PHONY: help dev backend mobile mobile-lan mobile-usb android-dev install install-backend install-mobile test lint clean kill reset-password check-user assign-team screenshot reel-record reel-frame aab aab-info android-build android-deploy release-check
+.PHONY: help dev backend convex mobile mobile-lan mobile-usb android-dev ios-device install install-backend install-mobile test lint clean kill reset-password check-user assign-team screenshot reel-record reel-frame aab aab-info android-build android-deploy release-check
 
 .DEFAULT_GOAL := help
 
@@ -18,8 +18,11 @@ help: ## Show this menu
 dev: ## Full stack — ngrok tunnel + backend + mobile
 	bash start.sh
 
-backend: ## Backend only (Convex + uvicorn)
+backend: backend/.venv/bin/uvicorn ## Python backend + Convex dev database (installs Python packages if needed)
 	cd backend && bash dev.sh
+
+convex: ## Convex only, always the dev database
+	cd mobile && CONVEX_DEPLOY_KEY= CONVEX_DEPLOYMENT_TOKEN= CONVEX_DEPLOYMENT=dev:fast-chickadee-600 npx convex dev
 
 mobile: ## Mobile only (Expo with tunnel)
 	cd mobile && bash dev.sh
@@ -35,11 +38,17 @@ android-dev: ## Regenerate android/ and build + install the development app on a
 	cd mobile && npx expo prebuild -p android --clean
 	cd mobile && npx expo run:android
 
+ios-device: ## Build + install the development app on a paired iPhone, by Wi-Fi or cable (run after a native package or app.json change)
+	@bash scripts/utils/ios_device.sh
+
 ##@ Setup
 install: install-backend install-mobile ## Install all dependencies (backend + mobile)
 
-install-backend: ## Create backend venv and install Python deps
-	cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+install-backend: backend/.venv/bin/uvicorn ## Create backend venv and install Python deps
+
+backend/.venv/bin/uvicorn: backend/requirements.txt
+	cd backend && python3 -m venv --clear .venv && .venv/bin/python -m pip install -r requirements.txt
+	@touch $@
 
 install-mobile: ## Install mobile npm deps
 	cd mobile && npm install
